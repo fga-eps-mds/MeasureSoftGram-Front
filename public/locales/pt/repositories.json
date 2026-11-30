@@ -5,6 +5,7 @@
   "add": "Adicionar repositório",
   "add_gitlab": "Adicionar projeto",
   "input-placeholder": "Insira o nome do repositório",
+  "table-name": "Nome",
   "input-placeholder_gitlab": "Insira o nome do projeto",
   "history": "Histórico",
   "current-scenario": "Cenário Atual",
