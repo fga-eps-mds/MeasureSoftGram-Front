@@ -4,6 +4,7 @@ import { useNavigation } from '@hooks/useRouter';
 import { useTranslation } from 'react-i18next';
 import { AppBar, Toolbar, Box, Button, Container, Link as MuiLink } from '@mui/material';
 import MSGButton from '../../../../components/idv/buttons/MSGButton';
+import LanguageSelector from '@components/LanguageSelector';
 import { EXTERNAL_LINKS, APP_ENTRY_ROUTE } from '../constants';
 
 const LOGO_SOURCE = '/images/svg/logo.svg';
@@ -58,7 +59,8 @@ export const LandingHeader: React.FC = () => {
             </MuiLink>
           </Box>
 
-          <Box display="flex" alignItems="center">
+          <Box display="flex" alignItems="center" gap={1}>
+            <LanguageSelector />
             <Box display={{ xs: 'block', sm: 'none' }}>
               <Button
                 variant="contained"

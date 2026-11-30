@@ -13,6 +13,8 @@ const call = (provider: string, query = '', headers: Record<string, string> = {}
 const location = (response: Response) => new URL(response.headers.get('location') as string, 'http://localhost:3000');
 const stateCookie = (response: Response) =>
   response.headers.getSetCookie().find((cookie) => cookie.startsWith('msgram_oauth_state='));
+const languageCookie = (response: Response) =>
+  response.headers.getSetCookie().find((cookie) => cookie.startsWith('locale_lang='));
 
 describe('/auth/oauth/[provider]', () => {
   const originalEnv = process.env;
@@ -57,6 +59,21 @@ describe('/auth/oauth/[provider]', () => {
     expect(cookie).toMatch(/Max-Age=600/);
     const value = cookie.split(';')[0].split('=')[1];
     expect(verifyState(value, location(response).searchParams.get('state'))).toEqual({ provider: 'github', returnTo: '/products' });
+  });
+
+  it('grava o idioma escolhido em cookie legível pelo navegador, para o callback abrir no mesmo idioma', async () => {
+    const response = await call('github', '?lang=pt');
+    const cookie = languageCookie(response) as string;
+
+    expect(cookie).toMatch(/^locale_lang=pt;/);
+    expect(cookie).not.toMatch(/HttpOnly/i);
+    expect(cookie).toMatch(/SameSite=lax/i);
+    expect(cookie).toMatch(/Path=\//);
+  });
+
+  it('não grava cookie de idioma sem lang ou com idioma não suportado', async () => {
+    expect(languageCookie(await call('github'))).toBeUndefined();
+    expect(languageCookie(await call('github', '?lang=fr'))).toBeUndefined();
   });
 
   it('GitLab usa o endpoint e o client id do GitLab', async () => {

@@ -45,10 +45,18 @@ describe('Auth', () => {
     it('Deve exibir o aviso antes dos botões de login', () => {
       render(<Auth />);
 
-      const notice = screen.getByRole('complementary', { name: 'academicNotice.title' });
+      const notice = screen.getByRole('complementary', { name: 'Aviso de ambiente acadêmico' });
       const githubButton = screen.getByRole('button', { name: /LOGIN COM GITHUB/i });
       expect(notice.compareDocumentPosition(githubButton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       expect(notice.querySelectorAll('li')).toHaveLength(3);
+    });
+  });
+
+  describe('Idioma', () => {
+    it('Deve mostrar o seletor de idioma na tela de login', () => {
+      render(<Auth />);
+
+      expect(screen.getByRole('button', { name: 'Alterar idioma' })).toBeInTheDocument();
     });
   });
 
@@ -58,7 +66,7 @@ describe('Auth', () => {
 
       clickLogin(/login com github/i);
 
-      expect(window.location.assign).toHaveBeenCalledWith('/auth/oauth/github');
+      expect(window.location.assign).toHaveBeenCalledWith('/auth/oauth/github?lang=pt');
     });
 
     it('Deve levar o login do GitLab ao servidor', () => {
@@ -66,7 +74,7 @@ describe('Auth', () => {
 
       clickLogin(/login com gitlab/i);
 
-      expect(window.location.assign).toHaveBeenCalledWith('/auth/oauth/gitlab');
+      expect(window.location.assign).toHaveBeenCalledWith('/auth/oauth/gitlab?lang=pt');
     });
 
     it('Deve repassar o returnTo da URL, codificado', () => {
@@ -76,7 +84,7 @@ describe('Auth', () => {
       clickLogin(/login com github/i);
 
       expect(window.location.assign).toHaveBeenCalledWith(
-        `/auth/oauth/github?returnTo=${encodeURIComponent('/products/1-2-x?tab=1')}`
+        `/auth/oauth/github?returnTo=${encodeURIComponent('/products/1-2-x?tab=1')}&lang=pt`
       );
     });
 
@@ -86,7 +94,7 @@ describe('Auth', () => {
 
       clickLogin(/login com gitlab/i);
 
-      expect(window.location.assign).toHaveBeenCalledWith('http://localhost:3000/auth/oauth/gitlab');
+      expect(window.location.assign).toHaveBeenCalledWith('http://localhost:3000/auth/oauth/gitlab?lang=pt');
     });
 
     it('Não deve trocar de origem quando a URL de callback não estiver configurada', () => {
@@ -96,7 +104,7 @@ describe('Auth', () => {
 
       clickLogin(/login com github/i);
 
-      expect(window.location.assign).toHaveBeenCalledWith('/auth/oauth/github');
+      expect(window.location.assign).toHaveBeenCalledWith('/auth/oauth/github?lang=pt');
     });
   });
 

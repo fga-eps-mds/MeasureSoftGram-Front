@@ -9,12 +9,16 @@ import { AuthLayout } from '@layouts/auth';
 import AcademicNotice from '@components/AcademicNotice';
 import Image from 'next/image';
 import logoImage from '@public/images/svg/logo.svg';
+import { useTranslation } from 'react-i18next';
+import LanguageSelector from '@components/LanguageSelector';
+import { DEFAULT_LANGUAGE, toSupportedLanguage } from '../../../shared/i18n/config';
 
 const PRIMARY_MAIN = 'primary.main';
 
 type OAuthProvider = 'github' | 'gitlab';
 
 const Auth: React.FC = () => {
+  const { t, i18n } = useTranslation('auth');
   const [loadingProvider, setLoadingProvider] = useState<OAuthProvider | null>(null);
 
   // O botão Voltar do navegador restaura esta página do cache (bfcache) com os botões ainda desabilitados.
@@ -29,7 +33,10 @@ const Auth: React.FC = () => {
     setLoadingProvider(provider);
 
     const returnTo = new URLSearchParams(window.location.search).get('returnTo');
-    const query = returnTo ? `?returnTo=${encodeURIComponent(returnTo)}` : '';
+    const params = new URLSearchParams();
+    if (returnTo) params.set('returnTo', returnTo);
+    params.set('lang', toSupportedLanguage(i18n.language) ?? DEFAULT_LANGUAGE);
+    const query = `?${params.toString()}`;
     const loginOrigin = getLoginOrigin();
     const origin = loginOrigin && loginOrigin !== window.location.origin ? loginOrigin : '';
 
@@ -39,6 +46,9 @@ const Auth: React.FC = () => {
 
   return (
     <AuthLayout>
+      <Box display="flex" justifyContent="flex-end" marginTop="-1rem" marginRight="-1rem">
+        <LanguageSelector />
+      </Box>
       <Box display="flex" flexDirection="column" alignItems="center" gap="1.5rem">
         <Box sx={{ width: '60px', height: '60px', marginBottom: '0.5rem' }}>
           <Image src={logoImage} alt="Logo Measure" style={{ width: '100%', height: 'auto' }} />
@@ -49,7 +59,7 @@ const Auth: React.FC = () => {
             MeasureSoftGram
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            Venha conferir a saúde do seu produto de software
+            {t('login.tagline')}
           </Typography>
         </Box>
 
@@ -84,7 +94,7 @@ const Auth: React.FC = () => {
             }
           }}
         >
-          {loadingProvider === 'github' ? 'Validando...' : 'LOGIN COM GITHUB'}
+          {loadingProvider === 'github' ? t('login.validating') : t('login.github')}
         </Button>
 
         <Button
@@ -116,7 +126,7 @@ const Auth: React.FC = () => {
             },
           }}
         >
-          {loadingProvider === 'gitlab' ? 'Validando...' : 'LOGIN COM GITLAB'}
+          {loadingProvider === 'gitlab' ? t('login.validating') : t('login.gitlab')}
         </Button>
       </Box>
     </AuthLayout>

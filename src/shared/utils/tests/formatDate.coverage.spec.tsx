@@ -3,6 +3,7 @@ import { formatDate, formatDateTime } from '../formatDate';
 describe('formatDate and formatDateTime coverage', () => {
   beforeEach(() => {
     window.localStorage.clear();
+    document.cookie = 'locale_lang=; Path=/; Max-Age=0';
   });
 
   it('formata data em inglês quando locale_lang é en', () => {
@@ -19,7 +20,7 @@ describe('formatDate and formatDateTime coverage', () => {
     const isoDate = '2026-05-10T15:30:00Z';
 
     const defaultFormatted = formatDateTime(isoDate);
-    expect(defaultFormatted).toBe('10/05/2026, às 12:30');
+    expect(defaultFormatted).toBe('05/10/2026, às 12:30');
 
     window.localStorage.setItem('locale_lang', 'pt');
     const ptFormatted = formatDateTime(isoDate, 'numeric');

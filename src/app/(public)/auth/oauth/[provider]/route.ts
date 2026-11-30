@@ -4,6 +4,7 @@ import { cookieOptions, isSecureRequest, OAUTH_STATE_COOKIE, OAUTH_STATE_MAX_AGE
 import { isOAuthProvider, serializeState, type OAuthProvider } from '../../../../../shared/server/auth/oauthState';
 import { sanitizeReturnTo } from '../../../../../shared/server/auth/routes';
 import { getServiceUrl, serviceFetch } from '../../../../../shared/server/auth/serviceFetch';
+import { LANGUAGE_COOKIE, LANGUAGE_COOKIE_MAX_AGE_SECONDS, toSupportedLanguage } from '../../../../../shared/i18n/config';
 
 export const dynamic = 'force-dynamic';
 
@@ -52,12 +53,20 @@ export async function GET(request: NextRequest, { params }: Context) {
   if (provider === 'gitlab') authUrl = getGitlabAuthUrl(nonce);
   else authUrl = searchParams.get('reauthorize') === '1' ? getGithubReauthorizeUrl(nonce) : getGithubAuthUrl(nonce);
 
+  const secure = isSecureRequest(request.url, request.headers);
   const response = NextResponse.redirect(authUrl);
-  response.cookies.set(
-    OAUTH_STATE_COOKIE,
-    cookieValue,
-    cookieOptions(isSecureRequest(request.url, request.headers), OAUTH_STATE_MAX_AGE_SECONDS)
-  );
+  response.cookies.set(OAUTH_STATE_COOKIE, cookieValue, cookieOptions(secure, OAUTH_STATE_MAX_AGE_SECONDS));
+
+  const language = toSupportedLanguage(searchParams.get('lang'));
+  if (language) {
+    response.cookies.set(LANGUAGE_COOKIE, language, {
+      httpOnly: false,
+      sameSite: 'lax',
+      secure,
+      path: '/',
+      maxAge: LANGUAGE_COOKIE_MAX_AGE_SECONDS
+    });
+  }
   response.headers.set('Cache-Control', 'no-store');
 
   return response;

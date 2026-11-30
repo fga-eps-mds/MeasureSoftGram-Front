@@ -1,3 +1,5 @@
+import { savedLanguage } from '../i18n/savedLanguage';
+
 const locales = {
   pt: 'pt-BR',
   en: 'en-US'
@@ -6,8 +8,7 @@ const locales = {
 export type dateFormats = 'numeric' | 'long';
 
 export const formatDate = (date: Date | number | string, format: 'numeric' | 'long' = 'long'): string => {
-  const currentLanguage: string | null = window.localStorage.getItem('locale_lang');
-  const locale = currentLanguage ? locales[currentLanguage as keyof typeof locales] : 'pt-BR';
+  const locale = locales[savedLanguage() as keyof typeof locales];
 
   const formatMap: Record<string, Intl.DateTimeFormatOptions> = {
     numeric: {
@@ -34,8 +35,7 @@ export const formatDate = (date: Date | number | string, format: 'numeric' | 'lo
 };
 
 export const formatDateTime = (date: Date | number | string, _format: dateFormats = 'long'): string => {
-  const currentLanguage: string | null = window.localStorage.getItem('locale_lang');
-  const locale = currentLanguage ? locales[currentLanguage as keyof typeof locales] : 'pt-BR';
+  const locale = locales[savedLanguage() as keyof typeof locales];
 
   const formatMap = {
     numeric: {

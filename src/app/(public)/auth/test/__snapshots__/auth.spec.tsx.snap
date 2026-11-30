@@ -15,6 +15,44 @@ Object {
             class="MuiBox-root css-0"
           />
           <div
+            class="MuiBox-root css-1lmc53k"
+          >
+            <button
+              aria-expanded="false"
+              aria-haspopup="menu"
+              aria-label="Alterar idioma"
+              class="MuiButtonBase-root MuiButton-root MuiButton-text MuiButton-textPrimary MuiButton-sizeMedium MuiButton-textSizeMedium MuiButton-colorPrimary MuiButton-root MuiButton-text MuiButton-textPrimary MuiButton-sizeMedium MuiButton-textSizeMedium MuiButton-colorPrimary css-81j5hp-MuiButtonBase-root-MuiButton-root"
+              data-id="language-selector"
+              tabindex="0"
+              type="button"
+            >
+              <img
+                alt="Português"
+                height="26"
+                src="/images/png/pt.png"
+                width="26"
+              />
+              <span
+                class="MuiButton-icon MuiButton-endIcon MuiButton-iconSizeMedium css-9tj150-MuiButton-endIcon"
+              >
+                <svg
+                  aria-hidden="true"
+                  class="MuiSvgIcon-root MuiSvgIcon-fontSizeMedium css-i4bv87-MuiSvgIcon-root"
+                  data-testid="ExpandMoreIcon"
+                  focusable="false"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    d="M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z"
+                  />
+                </svg>
+              </span>
+              <span
+                class="MuiTouchRipple-root css-8je8zh-MuiTouchRipple-root"
+              />
+            </button>
+          </div>
+          <div
             class="MuiBox-root css-796m90"
           >
             <div
@@ -41,7 +79,7 @@ Object {
               </p>
             </div>
             <aside
-              aria-label="academicNotice.title"
+              aria-label="Aviso de ambiente acadêmico"
               class="MuiBox-root css-ogp1r0"
               data-testid="academic-notice-card"
             >
@@ -66,19 +104,30 @@ Object {
                 <p
                   class="MuiTypography-root MuiTypography-body1 css-1cisfaq-MuiTypography-root"
                 >
-                  academicNotice.title
+                  Aviso de ambiente acadêmico
                 </p>
                 <ul
                   class="MuiBox-root css-1wq7gdu"
                 >
                   <li>
-                    academicNotice.experimental
+                    O MeasureSoftGram é um 
+                    <strong>
+                      projeto universitário em fase experimental
+                    </strong>
+                    .
                   </li>
                   <li>
-                    academicNotice.noGuarantee
+                    Não oferecemos 
+                    <strong>
+                      garantias sobre a persistência ou segurança
+                    </strong>
+                     dos dados armazenados.
                   </li>
                   <li>
-                    academicNotice.noRealData
+                    <strong>
+                      Não utilize dados reais, confidenciais ou tokens
+                    </strong>
+                     com permissões sensíveis nesta instância.
                   </li>
                 </ul>
               </div>
@@ -153,6 +202,44 @@ Object {
           class="MuiBox-root css-0"
         />
         <div
+          class="MuiBox-root css-1lmc53k"
+        >
+          <button
+            aria-expanded="false"
+            aria-haspopup="menu"
+            aria-label="Alterar idioma"
+            class="MuiButtonBase-root MuiButton-root MuiButton-text MuiButton-textPrimary MuiButton-sizeMedium MuiButton-textSizeMedium MuiButton-colorPrimary MuiButton-root MuiButton-text MuiButton-textPrimary MuiButton-sizeMedium MuiButton-textSizeMedium MuiButton-colorPrimary css-81j5hp-MuiButtonBase-root-MuiButton-root"
+            data-id="language-selector"
+            tabindex="0"
+            type="button"
+          >
+            <img
+              alt="Português"
+              height="26"
+              src="/images/png/pt.png"
+              width="26"
+            />
+            <span
+              class="MuiButton-icon MuiButton-endIcon MuiButton-iconSizeMedium css-9tj150-MuiButton-endIcon"
+            >
+              <svg
+                aria-hidden="true"
+                class="MuiSvgIcon-root MuiSvgIcon-fontSizeMedium css-i4bv87-MuiSvgIcon-root"
+                data-testid="ExpandMoreIcon"
+                focusable="false"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  d="M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z"
+                />
+              </svg>
+            </span>
+            <span
+              class="MuiTouchRipple-root css-8je8zh-MuiTouchRipple-root"
+            />
+          </button>
+        </div>
+        <div
           class="MuiBox-root css-796m90"
         >
           <div
@@ -179,7 +266,7 @@ Object {
             </p>
           </div>
           <aside
-            aria-label="academicNotice.title"
+            aria-label="Aviso de ambiente acadêmico"
             class="MuiBox-root css-ogp1r0"
             data-testid="academic-notice-card"
           >
@@ -204,19 +291,30 @@ Object {
               <p
                 class="MuiTypography-root MuiTypography-body1 css-1cisfaq-MuiTypography-root"
               >
-                academicNotice.title
+                Aviso de ambiente acadêmico
               </p>
               <ul
                 class="MuiBox-root css-1wq7gdu"
               >
                 <li>
-                  academicNotice.experimental
+                  O MeasureSoftGram é um 
+                  <strong>
+                    projeto universitário em fase experimental
+                  </strong>
+                  .
                 </li>
                 <li>
-                  academicNotice.noGuarantee
+                  Não oferecemos 
+                  <strong>
+                    garantias sobre a persistência ou segurança
+                  </strong>
+                   dos dados armazenados.
                 </li>
                 <li>
-                  academicNotice.noRealData
+                  <strong>
+                    Não utilize dados reais, confidenciais ou tokens
+                  </strong>
+                   com permissões sensíveis nesta instância.
                 </li>
               </ul>
             </div>

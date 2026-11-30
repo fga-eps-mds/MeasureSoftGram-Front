@@ -15,6 +15,8 @@ jest.mock('@hooks/useRouter', () => ({
 const FIRST_RELEASE_NAME = 'First release';
 
 describe('ReleasesTable component', () => {
+  beforeEach(() => window.localStorage.setItem('locale_lang', 'pt'));
+
   afterEach(() => {
     jest.clearAllMocks();
   });
