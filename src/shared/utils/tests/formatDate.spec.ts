@@ -10,6 +10,7 @@ describe('formatDate util', () => {
   });
 
   it('deve formatar uma data corretamente no formato numérico', () => {
+    window.localStorage.setItem('locale_lang', 'pt');
     const date = new Date('2026-05-10T12:00:00Z');
     const formatted = formatDate(date, 'numeric');
 

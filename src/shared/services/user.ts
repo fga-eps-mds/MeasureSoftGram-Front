@@ -45,30 +45,8 @@ type GetUserRepoResponse = {
 
 export async function getUserRepos(code: string): Promise<Result<GetUserRepoResponse>> {
   try {
-    const response = await api.get('/v1/accounts/user-repos', { params: { code } });
+    const response = await api.get('/v1/accounts/user-repos/', { params: { code } });
     return { type: 'success', value: response.data };
-  } catch (err) {
-    const error = err as AxiosError;
-    return { type: 'error', error };
-  }
-}
-
-export async function getGithubUser(accessToken: string) {
-  try {
-    return await api.get(`https://api.github.com/user`, {
-      headers: {
-        Authorization: `token ${accessToken}`
-      }
-    });
-  } catch (err) {
-    const error = err as AxiosError;
-    return { type: 'error', error };
-  }
-}
-
-export async function getUserRepositories(userName: string) {
-  try {
-    return await api.get(`https://api.github.com/search/repositories?q=user:${userName}`);
   } catch (err) {
     const error = err as AxiosError;
     return { type: 'error', error };

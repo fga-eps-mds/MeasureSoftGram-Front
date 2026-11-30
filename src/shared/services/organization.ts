@@ -1,5 +1,8 @@
 import { AxiosError } from 'axios';
+import type { Organization } from '@customTypes/organization';
 import api from './api';
+import { DuplicateMessages, saveError } from './saveError';
+import i18n from '../i18n/i18n';
 
 export interface OrganizationFormData {
   id?: string;
@@ -9,11 +12,29 @@ export interface OrganizationFormData {
   members?: string[];
   url?: string;
   products?: string[];
+  github_org_name?: string;
+  gitlab_group_id?: number | null;
+  gitlab_user_id?: number | null;
 }
 
 export type ResultSuccess<T> = { type: 'success'; value: T };
 export type ResultError = { type: 'error'; error: Error | AxiosError };
 export type Result<T> = ResultSuccess<T> | ResultError;
+
+const ORGANIZATION_DUPLICATES: DuplicateMessages = {
+  name: {
+    server: 'Organization with this name already exists.',
+    get message() {
+      return i18n.t('organization:errors.duplicate-name');
+    }
+  },
+  key: {
+    server: 'Organization with this key already exists.',
+    get message() {
+      return i18n.t('organization:errors.duplicate-key');
+    }
+  }
+};
 
 // O GitLab manda X-Next-Page vazio na última página e omite X-Total-Pages acima de 10 mil itens.
 const parsePageHeader = (value?: string): number | null => {
@@ -36,23 +57,11 @@ class OrganizationQuery {
       const response = await api.post('/v1/organizations/', data);
       return { type: 'success', value: response?.data };
     } catch (err) {
-      const error = err as AxiosError;
-
-      const responseData = error.response?.data as { name?: string[]; key?: string[] };
-      if (error.response && error.response.status === 400) {
-        if (responseData.name && responseData.name[0] === 'Organization with this name already exists.') {
-          return { type: 'error', error: new Error('Já existe uma organização com este nome.') };
-        }
-        if (responseData.key && responseData.key[0] === 'Organization with this key already exists.') {
-          return { type: 'error', error: new Error('Já existe uma organização com esta chave.') };
-        }
-      }
-
-      return { type: 'error', error: new Error('Ocorreu um erro ao criar organização.') };
+      return { type: 'error', error: saveError(err, ORGANIZATION_DUPLICATES, i18n.t('organization:errors.create')) };
     }
   }
 
-  async getOrganizationById(id: string): Promise<Result<OrganizationFormData>> {
+  async getOrganizationById(id: string): Promise<Result<Organization>> {
     try {
       const response = await api.get(`/v1/organizations/${id}/`);
       return { type: 'success', value: response?.data };
@@ -67,19 +76,10 @@ class OrganizationQuery {
       const response = await api.put(`/v1/organizations/${id}/`, data);
       return { type: 'success', value: response?.data };
     } catch (err) {
-      const error = err as AxiosError;
-
-      const responseData = error.response?.data as { name?: string[]; key?: string[] };
-      if (error.response && error.response.status === 400) {
-        if (responseData.name && responseData.name[0] === 'Organization with this name already exists.') {
-          return { type: 'error', error: new Error('Já existe uma organização com este nome.') };
-        }
-        if (responseData.key && responseData.key[0] === 'Organization with this key already exists.') {
-          return { type: 'error', error: new Error('Já existe uma organização com esta chave.') };
-        }
-      }
-
-      return { type: 'error', error: new Error('Ocorreu um erro ao atualizar organização.') };
+      return {
+        type: 'error',
+        error: saveError(err, ORGANIZATION_DUPLICATES, i18n.t('organization:errors.update'))
+      };
     }
   }
 
@@ -117,6 +117,15 @@ class OrganizationQuery {
   async importGitlabGroup(gitlabGroupId: number | string): Promise<Result<OrganizationFormData>> {
     try {
       const response = await api.post('/v1/organizations/import-gitlab/', { gitlab_group_id: gitlabGroupId });
+      return { type: 'success', value: response.data as OrganizationFormData };
+    } catch (error) {
+      return { type: 'error', error: error as AxiosError };
+    }
+  }
+
+  async importGitlabPersonal(): Promise<Result<OrganizationFormData>> {
+    try {
+      const response = await api.post('/v1/organizations/import-gitlab-user/');
       return { type: 'success', value: response.data as OrganizationFormData };
     } catch (error) {
       return { type: 'error', error: error as AxiosError };

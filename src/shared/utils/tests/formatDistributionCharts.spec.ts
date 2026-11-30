@@ -1,4 +1,4 @@
-import { DistributionAnalysis, DistributionEntity } from '@customTypes/product';
+import { DistributionAnalysis, DistributionEntity, DistributionLevel } from '@customTypes/product';
 import { buildDensity, DensityPoint } from '../distributionDensity';
 import { buildHistogram } from '../distributionHistogram';
 import {
@@ -14,6 +14,7 @@ import {
   formatScatterOptions,
   getLevelBoxplotHeight,
   getLevelBoxplotRows,
+  getValueAxisName,
   OUTLIER_STYLE,
   outlierSymbolSize,
   renderHistogramBar
@@ -55,19 +56,53 @@ describe('renderHistogramBar', () => {
 
     expect(renderHistogramBar({} as never, api as never)).toEqual({
       type: 'rect',
-      shape: { x: 101, y: 160, width: 98, height: 40 },
-      style: { fill: DISTRIBUTION_COLORS.bar },
+      shape: { x: 100, y: 160, width: 100, height: 40 },
+      style: { fill: DISTRIBUTION_COLORS.bar, stroke: DISTRIBUTION_COLORS.barBorder, lineWidth: 1 },
       emphasis: { style: { fill: DISTRIBUTION_COLORS.barHover } }
     });
+  });
+
+  it('não deixa espaço entre as faixas vizinhas: uma termina onde a outra começa', () => {
+    const bar = (start: number, end: number) => {
+      const values = [start, end, 4];
+      const api = {
+        value: (dimension: number) => values[dimension],
+        coord: ([x, y]: number[]) => [x * 10, 200 - y * 10]
+      };
+      return renderHistogramBar({} as never, api as never) as unknown as { shape: { x: number; width: number } };
+    };
+
+    const first = bar(10, 20).shape;
+    expect(first.x + first.width).toBe(bar(20, 30).shape.x);
+  });
+
+  it('não desenha a faixa sem análises, para a borda não riscar o eixo', () => {
+    const values = [10, 20, 0];
+    const api = { value: (dimension: number) => values[dimension], coord: jest.fn() };
+
+    expect(renderHistogramBar({} as never, api as never)).toBeUndefined();
+  });
+});
+
+describe('getValueAxisName', () => {
+  it.each<[DistributionLevel, string, string]>([
+    ['tsqmi', 'TSQMI', 'Indicador Total da Qualidade (0–1)'],
+    ['characteristic', 'Reliability', 'Reliability (0–1)'],
+    ['subcharacteristic', 'Testing Status', 'Testing Status (0–1)'],
+    ['measure', 'Passed Tests', 'Passed Tests (0–1)'],
+    ['metric', 'total_issues', 'total_issues']
+  ])('no nível %s, %s vira "%s"', (level, name, axisName) => {
+    expect(getValueAxisName({ level, name })).toBe(axisName);
   });
 });
 
 describe('formatHistogramOptions', () => {
   it('nos valores de 0 a 1, desenha 10 faixas de 0,10 num eixo de 0 a 1', () => {
     const histogram = buildHistogram([0.52, 0.55, 0.61, 0.9], 'characteristic');
-    const option = formatHistogramOptions(histogram, 'Reliability');
+    const option = formatHistogramOptions(histogram, { level: 'characteristic', name: 'Reliability' });
 
-    expect(option.xAxis).toMatchObject({ min: 0, max: 1, interval: 0.1 });
+    expect(option.xAxis).toMatchObject({ min: 0, max: 1, interval: 0.1, name: 'Reliability (0–1)' });
+    expect(option.yAxis).toMatchObject({ name: 'Nº de análises (frequência)', nameLocation: 'middle' });
     expect(option.series[0].data).toHaveLength(10);
     expect(option.series[0].data[5]).toEqual([0.5, 0.6, 2]);
     expect(option.series[0].tooltip.formatter({ dataIndex: 5 })).toBe('0,50 a 0,60<br/><strong>2 análises</strong>');
@@ -78,9 +113,9 @@ describe('formatHistogramOptions', () => {
 
   it('numa métrica, o eixo segue a escala dela', () => {
     const histogram = buildHistogram([42, 44, 47, 55, 63], 'metric', 'INT');
-    const option = formatHistogramOptions(histogram, 'total_issues');
+    const option = formatHistogramOptions(histogram, { level: 'metric', name: 'total_issues' });
 
-    expect(option.xAxis).toMatchObject({ min: 40, max: 65, interval: 5 });
+    expect(option.xAxis).toMatchObject({ min: 40, max: 65, interval: 5, name: 'total_issues' });
     expect(option.series[0].data).toEqual([
       [40, 45, 2],
       [45, 50, 1],
@@ -96,17 +131,38 @@ describe('formatDensityOptions', () => {
   const values = [0.31, 0.52, 0.55, 0.56, 0.6, 0.9];
   const histogram = buildHistogram(values, 'tsqmi');
   const points = buildDensity(values, { min: 0, max: 1, iqr: 0.0875 }) as DensityPoint[];
+  const TSQMI = { level: 'tsqmi', name: 'TSQMI' } as const;
+
+  it.each<[DistributionLevel, string, string]>([
+    ['tsqmi', 'TSQMI', 'Indicador Total da Qualidade (0–1)'],
+    ['characteristic', 'Reliability', 'Reliability (0–1)'],
+    ['subcharacteristic', 'Testing Status', 'Testing Status (0–1)'],
+    ['measure', 'Passed Tests', 'Passed Tests (0–1)'],
+    ['metric', 'total_issues', 'total_issues']
+  ])('no nível %s, os eixos de %s são "%s" e "Densidade estimada"', (level, name, axisName) => {
+    const option = formatDensityOptions(points, histogram, 0.555, { level, name });
+
+    expect(option.xAxis).toMatchObject({ name: axisName, axisLabel: { formatter: expect.any(Function) } });
+    expect(option.yAxis).toMatchObject({ name: 'Densidade estimada', axisLabel: { show: false } });
+  });
+
+  it('mostra a escala do eixo x com os mesmos rótulos do histograma', () => {
+    const { xAxis } = formatDensityOptions(points, histogram, 0.555, TSQMI);
+
+    expect(xAxis.axisLabel).not.toHaveProperty('show', false);
+    expect(xAxis.axisLabel.formatter(0.3)).toBe('0,3');
+  });
 
   it('usa o mesmo eixo e as mesmas margens do histograma', () => {
-    const option = formatDensityOptions(points, histogram, 0.555, 'TSQMI');
-    const bars = formatHistogramOptions(histogram, 'TSQMI');
+    const option = formatDensityOptions(points, histogram, 0.555, TSQMI);
+    const bars = formatHistogramOptions(histogram, TSQMI);
 
     expect(option.xAxis).toEqual(bars.xAxis);
-    expect(option.grid).toMatchObject({ left: bars.grid.left, right: bars.grid.right });
+    expect(option.grid).toMatchObject({ left: bars.grid.left, right: bars.grid.right, bottom: bars.grid.bottom });
   });
 
   it('desenha a curva com a área preenchida em cor clara', () => {
-    const [curve] = formatDensityOptions(points, histogram, 0.555, 'TSQMI').series;
+    const [curve] = formatDensityOptions(points, histogram, 0.555, TSQMI).series;
 
     expect(curve).toMatchObject({
       name: 'Densidade',
@@ -119,7 +175,7 @@ describe('formatDensityOptions', () => {
   });
 
   it('marca a mediana numa linha vertical, com o valor na legenda (CA5)', () => {
-    const option = formatDensityOptions(points, histogram, 0.555, 'TSQMI');
+    const option = formatDensityOptions(points, histogram, 0.555, TSQMI);
 
     expect(option.legend.data).toEqual(['Densidade', 'Mediana (0,56)']);
     expect(option.series[1]).toMatchObject({ name: 'Mediana (0,56)', data: [] });
@@ -127,14 +183,14 @@ describe('formatDensityOptions', () => {
   });
 
   it('sem mediana, só a curva', () => {
-    const option = formatDensityOptions(points, histogram, null, 'TSQMI');
+    const option = formatDensityOptions(points, histogram, null, TSQMI);
 
     expect(option.legend.data).toEqual(['Densidade']);
     expect(option.series).toHaveLength(1);
   });
 
   it('esconde os rótulos e as marcas do eixo y, mantendo a grade, como na tela de referência', () => {
-    const { yAxis } = formatDensityOptions(points, histogram, 0.555, 'TSQMI');
+    const { yAxis } = formatDensityOptions(points, histogram, 0.555, TSQMI);
 
     expect(yAxis.axisLabel).toMatchObject({ show: false });
     expect(yAxis.axisTick).toMatchObject({ show: false });
@@ -142,7 +198,7 @@ describe('formatDensityOptions', () => {
   });
 
   it('descreve a curva no texto acessível e mostra o valor e a densidade no tooltip', () => {
-    const option = formatDensityOptions(points, histogram, 0.555, 'TSQMI');
+    const option = formatDensityOptions(points, histogram, 0.555, TSQMI);
 
     expect(option.aria.label.description).toMatch(
       /^Curva de densidade de TSQMI, de 0 a 1, com o pico em 0,5\d\. Mediana \(0,56\)\.$/
@@ -179,6 +235,8 @@ describe('formatScatterOptions', () => {
     upper_limit: 0.73,
     outliers: 2,
     mean: 0.58,
+    std: 0.2,
+    variance: 0.04,
     skewness: 0.1
   };
   const tsqmi: DistributionEntity = {
@@ -352,6 +410,8 @@ describe('boxplot do nível', () => {
         upper_limit: null,
         outliers: outliers.length,
         mean: null,
+        std: null,
+        variance: null,
         skewness: null
       }
     };
@@ -403,7 +463,11 @@ describe('boxplot do nível', () => {
     const rows = getLevelBoxplotRows(tsqmi, [reliability, maintainability, functional]);
 
     it('desenha uma caixa por linha, com a entidade em cor escura e os filhos em cor clara (CA6)', () => {
-      const [boxplot] = formatLevelBoxplotOptions(rows, histogram).series;
+      // as séries do ECharts são uma união; aqui a primeira é a das caixas
+      const [boxplot] = formatLevelBoxplotOptions(rows, histogram).series as unknown as Array<{
+        type: string;
+        data?: Array<{ value: number[]; itemStyle: { borderColor: string } }>;
+      }>;
 
       expect(boxplot.type).toBe('boxplot');
       expect(boxplot.data?.map((item) => item.value)).toEqual([
@@ -463,7 +527,11 @@ describe('boxplot do nível', () => {
 
     it('junta no mesmo ponto os discrepantes que se sobrepõem, com todos no tooltip', () => {
       const repeated = boxEntity('repeated', 'characteristic', [0.1, 0.1, 0.7, 0.72, 0.75], [0.1]);
-      const [, outliers] = formatLevelBoxplotOptions(getLevelBoxplotRows(tsqmi, [repeated]), histogram).series;
+      const [, outliers] = formatLevelBoxplotOptions(getLevelBoxplotRows(tsqmi, [repeated]), histogram).series as unknown as Array<{
+        data: unknown;
+        symbolSize: (value: unknown, params: { dataIndex: number }) => number;
+        tooltip: { formatter: (params: { dataIndex: number }) => string };
+      }>;
 
       expect(outliers.data).toEqual([[0.1, 'repeated']]);
       expect(outliers.symbolSize(null, { dataIndex: 0 })).toBe(12);

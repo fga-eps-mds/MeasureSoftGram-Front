@@ -15,7 +15,7 @@ jest.mock('@contexts/Auth', () => ({
   }),
 }));
 
-jest.mock('next/router', () => ({
+jest.mock('@hooks/useRouter', () => ({
   useRouter: () => ({
     push: mockPush,
     asPath: '/home',
@@ -138,7 +138,7 @@ describe('<Layout />', () => {
       const userButton = screen.getByRole('button', { name: /testuser/i });
       fireEvent.click(userButton);
 
-      const configMenuItem = screen.getByText('select.config');
+      const configMenuItem = screen.getByText('Configurações');
       fireEvent.click(configMenuItem);
 
       expect(mockPush).toHaveBeenCalledWith('/config');
@@ -154,7 +154,7 @@ describe('<Layout />', () => {
       const userButton = screen.getByRole('button', { name: /testuser/i });
       fireEvent.click(userButton);
 
-      const logoutMenuItem = screen.getByText('select.end-session');
+      const logoutMenuItem = screen.getByText('Finalizar Sessão');
       fireEvent.click(logoutMenuItem);
 
       expect(mockLogout).toHaveBeenCalled();
@@ -187,7 +187,9 @@ describe('<Layout />', () => {
       // PR, a largura de fato
       const css = Array.from(document.querySelectorAll('style'))
         .map((style) => style.textContent)
-        .join('\n');
+        .join('\n')
+        // o styled-components 6 não tira o espaço depois da vírgula
+        .replace(/,\s+/g, ',');
       expect(css).toContain('grid-template-columns:min-content minmax(0,1fr) min-content;');
       expect(css).not.toContain('328px');
     });

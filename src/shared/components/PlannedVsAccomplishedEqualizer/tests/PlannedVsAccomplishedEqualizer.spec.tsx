@@ -1,6 +1,6 @@
 import React from 'react';
 import '@testing-library/jest-dom';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import PlannedVsAccomplishedEqualizer, { buildCurvePath } from '../PlannedVsAccomplishedEqualizer';
 
 /** jsdom não calcula layout; simulamos trilhos de 240px lado a lado para as curvas e marcadores. */
@@ -51,9 +51,9 @@ describe('PlannedVsAccomplishedEqualizer', () => {
     expect(screen.getByTestId('equalizer-curve-accomplished')).toBeInTheDocument();
 
     const legend = screen.getByTestId('equalizer-legend');
-    expect(legend).toHaveTextContent('equalizer.legend.planned');
-    expect(legend).toHaveTextContent('equalizer.legend.accomplished');
-    expect(legend).toHaveTextContent('equalizer.legend.cursor');
+    expect(legend).toHaveTextContent('Planejado (Rp)');
+    expect(legend).toHaveTextContent('Realizado (Rd)');
+    expect(legend).toHaveTextContent('Cursor: valor planejado');
   });
 
   it('não exibe a escala vertical de 0 a 1', () => {
@@ -61,6 +61,17 @@ describe('PlannedVsAccomplishedEqualizer', () => {
 
     expect(container.querySelector('.MuiChartsAxis-root')).toBeNull();
     expect(container.querySelector('.MuiSlider-mark')).toBeNull();
+  });
+
+  it('mostra a seta de vetor em cima de cada sigla da tabela', () => {
+    render(<PlannedVsAccomplishedEqualizer planned={planned} accomplished={accomplished} />);
+
+    const table = screen.getByTestId('equalizer-vectors');
+    // Rp, Rd, Rc = max(0, Rp − Rd) e Rp − Rd: 1 + 1 + 3 + 2 siglas
+    expect(within(table).getAllByTestId(/^vector-symbol-/)).toHaveLength(7);
+    within(table)
+      .getAllByTestId(/^vector-symbol-/)
+      .forEach((symbol) => expect(symbol.querySelector('svg[aria-hidden="true"] path')).not.toBeNull());
   });
 
   it('exibe os vetores Rp, Rd, Rc e Rp − Rd na ordem das características', () => {
@@ -77,9 +88,9 @@ describe('PlannedVsAccomplishedEqualizer', () => {
     render(<PlannedVsAccomplishedEqualizer planned={planned} accomplished={accomplished} />);
 
     const status = screen.getByTestId('vector-status');
-    expect(status).toHaveTextContent('= equalizer.status.equal');
-    expect(status).toHaveTextContent('▼ equalizer.status.below');
-    expect(status).toHaveTextContent('▲ equalizer.status.above');
+    expect(status).toHaveTextContent('= Igual ao planejado');
+    expect(status).toHaveTextContent('▼ Abaixo do planejado');
+    expect(status).toHaveTextContent('▲ Acima do planejado');
   });
 
   it('mostra planejado, realizado, diferença e situação ao passar o mouse', async () => {
@@ -91,7 +102,7 @@ describe('PlannedVsAccomplishedEqualizer', () => {
     expect(tooltip).toHaveTextContent('(Rp): 0.50');
     expect(tooltip).toHaveTextContent('(Rd): 0.30');
     expect(tooltip).toHaveTextContent('(Rp − Rd): 0.20');
-    expect(tooltip).toHaveTextContent('equalizer.status.below');
+    expect(tooltip).toHaveTextContent('Abaixo do planejado');
   });
 
   it('sinaliza característica sem valor realizado como sem dado, sem exibir zero', () => {
@@ -103,11 +114,39 @@ describe('PlannedVsAccomplishedEqualizer', () => {
       />,
     );
 
-    expect(screen.getByTestId('vector-rd')).toHaveTextContent('Rd0.70equalizer.noData0.60');
-    expect(screen.getByTestId('vector-status')).toHaveTextContent('equalizer.status.no-data');
+    expect(screen.getByTestId('vector-rd')).toHaveTextContent('Rd0.70Sem dado0.60');
+    expect(screen.getByTestId('vector-status')).toHaveTextContent('Sem dado realizado');
     // a curva do realizado é interrompida na característica sem dado (dois trechos)
     const accomplishedPath = screen.getByTestId('equalizer-curve-accomplished').getAttribute('d') ?? '';
     expect(accomplishedPath.match(/M/g)).toHaveLength(2);
+    spy.mockRestore();
+  });
+
+  it('redesenha as curvas quando o trilho anda sem o contêiner mudar de tamanho', () => {
+    let sliderLeft = 100;
+    const spy = jest.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function mockRect(this: HTMLElement) {
+      const isSlider = this.classList.contains('MuiSlider-root');
+      return { left: isSlider ? sliderLeft : 0, top: 0, width: isSlider ? 4 : 600, height: 240 } as DOMRect;
+    });
+    const observed: Element[] = [];
+    let notifyResize = () => {};
+    const original = window.ResizeObserver;
+    window.ResizeObserver = jest.fn((callback: ResizeObserverCallback) => {
+      const observer = { observe: (element: Element) => observed.push(element), unobserve: jest.fn(), disconnect: jest.fn() };
+      notifyResize = () => callback([], observer as unknown as ResizeObserver);
+      return observer;
+    }) as unknown as typeof ResizeObserver;
+
+    render(<PlannedVsAccomplishedEqualizer planned={planned.slice(0, 1)} accomplished={accomplished.slice(0, 1)} />);
+    expect(observed).toContain(screen.getByTestId('equalizer-slider-reliability').parentElement);
+    expect(screen.getByTestId('equalizer-curve-planned')).toHaveAttribute('d', expect.stringMatching(/^M90\.0 /));
+
+    // o rótulo traduzido devolve o slider ao centro: o item dele muda de tamanho e as curvas acompanham
+    sliderLeft = 80;
+    act(() => notifyResize());
+    expect(screen.getByTestId('equalizer-curve-planned')).toHaveAttribute('d', expect.stringMatching(/^M70\.0 /));
+
+    window.ResizeObserver = original;
     spy.mockRestore();
   });
 
@@ -123,7 +162,7 @@ describe('PlannedVsAccomplishedEqualizer', () => {
   it('não exibe o equalizador quando a release não tem planejamento', () => {
     render(<PlannedVsAccomplishedEqualizer planned={[]} accomplished={accomplished} />);
 
-    expect(screen.getByTestId('equalizer-no-planning')).toHaveTextContent('equalizer.noPlanning');
+    expect(screen.getByTestId('equalizer-no-planning')).toHaveTextContent('Esta release não possui planejamento. Planeje a release para ver a comparação entre o planejado e o realizado.');
     expect(screen.queryByTestId('planned-vs-accomplished-equalizer')).not.toBeInTheDocument();
   });
 });

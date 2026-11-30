@@ -4,9 +4,9 @@ import '@testing-library/jest-dom';
 import SideMenu from '../SideMenu';
 
 const mockPush = jest.fn();
-const mockPrefetch = jest.fn(() => Promise.resolve());
+const mockPrefetch = jest.fn<Promise<void>, [string]>(() => Promise.resolve());
 
-jest.mock('next/router', () => ({
+jest.mock('@hooks/useRouter', () => ({
   useRouter: () => ({
     pathname: '/products/[product]',
     query: { product: '1-5-MeasureSoftGram' },
@@ -49,6 +49,7 @@ jest.mock('@hooks/useProviderTranslation', () => ({
     t: (key: string) => {
       if (key.includes('overview.text')) return 'Visão Geral';
       if (key.includes('repos.text')) return 'Repositórios';
+      if (key.startsWith('dashboards:')) return jest.requireActual('../../../../i18n/i18n').default.getFixedT('pt')(key);
       return key;
     },
     i18n: { language: 'pt', changeLanguage: jest.fn() },
@@ -78,6 +79,7 @@ describe('SideMenu Dashboards Submenu (CA1)', () => {
       `${base}/dashboards/entidade`,
       `${base}/dashboards/distribuicao`,
       `${base}/dashboards/relacoes`,
+      `${base}/settings`,
     ]);
   });
 

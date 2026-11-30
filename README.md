@@ -109,6 +109,64 @@ O dashboard "3. Estrutura das Medidas e Indicadores (Metamodelo)" exporta a árv
 
 Os gráficos de pulso (`formatProductPulseCsv` e `formatRepositoryPulseCsv`, em `src/shared/utils/formatPulseCsv.ts`) exportam as medições do período filtrado, em ordem de data, com o grau (A a E) da faixa do valor. O pulso do produto usa o botão dentro de `PulseChartFilters` (`exportAction`); o da tela do repositório fica no card e, junto com o `.zip` do topo, usa o mesmo `useRepositoryPulse`, que a página busca e passa ao card.
 
+## Traduções (i18n)
+
+A interface usa `i18next`/`react-i18next` com inglês como idioma-fonte. Os textos ficam em `public/locales/<idioma>/<namespace>.json` (`en` e `pt`), um arquivo por namespace do `useTranslation('<namespace>')`. O `pt` é traduzido no Weblate da Platform (profile `i18n`), que lê esses arquivos.
+
+O [`i18next-cli`](https://github.com/i18next/i18next-cli) mantém o `en` em dia com o código, conforme o `i18next.config.ts`:
+
+```bash
+pnpm i18n:extract   # adiciona ao en as chaves usadas no código que ainda não existem
+pnpm i18n:check     # falha (exit 1) e lista as chaves que faltam no en, sem gravar nada
+```
+
+- A extração só **adiciona** chaves. Chaves montadas em tempo de execução (``t(`status.${valor}`)``) não aparecem para o extrator, por isso nenhuma chave é removida automaticamente.
+- Chaves novas entram só no `en`. O `pt` não recebe texto vazio: a tradução é feita no Weblate e, enquanto falta, o i18next mostra o texto em inglês.
+- Fora de componentes React (formatadores de gráfico e de CSV, serviços), use a instância de `src/shared/i18n/i18n.ts` (`i18n.t('dashboards:chave')`). Constantes com texto (rótulos de níveis, colunas de CSV) usam `translatedRecord`/`translatedColumns`, que traduzem na hora da leitura e acompanham a troca de idioma.
+- Mensagens que atravessam uma recarga (o flash do login e do logout) guardam a chave, e o `FlashMessage` traduz no idioma salvo.
+- Os testes do Jest rodam em português: o `tests/jestSetup.ts` carrega o `pt` e o mock do `react-i18next` traduz de verdade, então as asserções usam o texto que a pessoa vê, como nos E2E.
+- O `i18next-cli` exige Node 22.22.2+, 24.15+ ou 26+ (no Node 20 do projeto o `pnpm install` só avisa, mas o comando falha ao iniciar). Os comandos acima rodam na máquina de quem desenvolve; o build e os testes continuam no Node 20. Os jobs de CI que rodam o `i18next-cli` usam Node 24.
+- O job **Template de traduções** do `test.yml` roda `pnpm i18n:check` e falha se faltar chave no `en`. A cada push no `develop`, o workflow `i18n.yml` roda `pnpm i18n:extract` e abre (ou atualiza) o PR `i18n/template` com as chaves novas; o Weblate devolve as traduções pelo PR `weblate/translations`.
+
+## Testes E2E
+
+Os testes de ponta a ponta usam o [Playwright](https://playwright.dev) só com Chromium e ficam em `e2e/**/*.e2e.ts`, fora do `src/` (o Jest, o `next lint` e o Sonar não os veem). Eles rodam contra a API simulada no navegador (`page.route` no `/bff/v1`), sem MSW: o build sobe sem `NEXT_PUBLIC_API_MOCKING` e uma chamada a `/bff/v1` sem handler faz o teste falhar. O que o servidor do Next pede ao Service por conta própria (validar o token da sessão, o client id do OAuth, trocar o code, encerrar a sessão) vai para um Service fake (`e2e/support/mock-service.mjs`), que o `webServer` sobe junto e o Next recebe como `SERVICE_URL`. Os testes com a tag `@oauth-servidor`, que trocam as respostas desse Service fake, ficam no projeto `oauth-servidor`, que roda um teste por vez.
+
+```bash
+pnpm exec playwright install chromium   # uma vez, baixa o navegador
+pnpm e2e                                # build + next start + testes
+pnpm e2e:ui                             # modo interativo
+pnpm e2e --grep @US21.03                # só os testes de uma história
+```
+
+Fora do CI, o `webServer` do `playwright.config.ts` reaproveita um servidor que já esteja de pé em `http://localhost:3000`. O relatório fica em `playwright-report/` (`pnpm exec playwright show-report`); no CI, o workflow `e2e.yml` publica essa pasta como artefato do run, a evidência que vai na issue de aceitação.
+
+### Como escrever um cenário
+
+1. Importe `test` e `expect` de `e2e/support/fixtures.ts`. Esse teste base semeia a sessão fake (os cookies `msgram_token`, `msgram_provider` e `msgram_login_at`, como o login grava) e simula a API com os handlers comuns de `e2e/fixtures/common.ts`.
+2. Descreva as respostas da página num módulo em `e2e/fixtures/<pagina>/`: JSONs no formato que o Service devolve e um objeto de handlers por cenário, com o caminho a partir de `/v1` como chave. O valor é o JSON da resposta, um `{ status, json, delayMs }` (ex.: `serverError`) ou uma função da URL, para escolher a resposta pela query.
+3. Escolha o cenário no `describe` com `test.use({ scenario })`; para trocar uma resposta no meio do teste (um erro depois do carregamento, por exemplo), use `api.set(caminho, resposta)`.
+4. Prefira seletores por papel e texto (`getByRole`, `getByText`) e os `data-testid` que a tela já tem; os gráficos são canvas, então verifique o resumo, os filtros, os estados do `DashboardCard` e os downloads.
+5. Snapshot visual (`toHaveScreenshot`) só onde o DOM não basta, e pulado fora do CI (`test.skip(!process.env.CI, ...)`): a baseline é gerada no Linux do CI, nunca no Mac. Para gerar ou regravar, rode o workflow "Testes E2E" à mão (`gh workflow run e2e.yml --ref <branch> -f update_snapshots=true`), baixe o artefato `e2e-snapshots` e commite as imagens em `e2e/*-snapshots/`.
+
+```ts
+import { expect, test } from './support/fixtures';
+import { comDados, DISTRIBUTION_PATH } from './fixtures/distribuicao';
+
+test.describe('@US21.03-CA8 Resumo com desvio padrão e variância', () => {
+  test.use({ scenario: comDados });
+
+  test('lista o desvio padrão e a variância', async ({ page }) => {
+    await page.goto(DISTRIBUTION_PATH);
+    await expect(page.getByRole('region', { name: 'Resumo estatístico e IQR' })).toContainText('Desvio padrão');
+  });
+});
+```
+
+### Convenção de tags
+
+O título do `describe` leva a história e o critério de aceitação: `@US21.03-CA8 <frase do critério>`. Assim `pnpm e2e --grep @US21.03` roda a história inteira, `--grep @US21.03-CA8` roda um critério, e o relatório mostra o critério ao lado do resultado. Um critério que não dá para automatizar fica marcado como manual na issue de aceitação, com o motivo.
+
 ## Licença
 
 Este projeto é distribuído sob a licença [GNU AGPL-3.0](./LICENSE).
