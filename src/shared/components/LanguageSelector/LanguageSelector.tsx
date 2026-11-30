@@ -36,7 +36,14 @@ const LanguageSelector: React.FC = () => {
         aria-controls={anchor ? 'language-menu' : undefined}
         onClick={(event) => setAnchor(event.currentTarget)}
         endIcon={<ExpandMore />}
-        sx={{ minWidth: 0, color: '#4a4a4a', textTransform: 'none' }}
+        sx={{
+          minWidth: 0,
+          flexShrink: 0,
+          px: 1,
+          color: '#4a4a4a',
+          textTransform: 'none',
+          '& .MuiButton-endIcon': { ml: 0.25 }
+        }}
       >
         <Image src={flagSrc(currentLanguage.code)} alt={currentLanguage.name} width={26} height={26} />
       </Button>

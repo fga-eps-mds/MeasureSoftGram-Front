@@ -21,20 +21,28 @@ export const LandingHeader: React.FC = () => {
     >
       <Container maxWidth="lg">
         <Toolbar disableGutters sx={{ justifyContent: 'space-between', gap: 2 }}>
-          <Box display="flex" alignItems="center" gap={1.5}>
+          <Box display="flex" alignItems="center" gap={1.5} flexShrink={0}>
             <Image src={LOGO_SOURCE} alt="MeasureSoftGram" width={36} height={36} />
             <Box
               component="span"
-              sx={{ color: '#2B4D6F', fontWeight: 700, fontSize: '1.1rem', letterSpacing: '0.5px' }}
+              sx={{
+                display: { xs: 'none', sm: 'inline' },
+                color: '#2B4D6F',
+                fontWeight: 700,
+                fontSize: '1.1rem',
+                letterSpacing: '0.5px',
+                whiteSpace: 'nowrap'
+              }}
             >
               MeasureSoftGram
             </Box>
           </Box>
 
           <Box
-            display={{ xs: 'none', md: 'flex' }}
+            display={{ xs: 'none', lg: 'flex' }}
             alignItems="center"
             gap={3}
+            sx={{ '& a': { whiteSpace: 'nowrap' } }}
           >
             <MuiLink href="#how-it-works" underline="none" sx={{ color: '#4a4a4a', fontWeight: 500 }}>
               {t('nav.howItWorks')}
@@ -59,7 +67,7 @@ export const LandingHeader: React.FC = () => {
             </MuiLink>
           </Box>
 
-          <Box display="flex" alignItems="center" gap={1}>
+          <Box display="flex" alignItems="center" gap={{ xs: 0.5, sm: 1 }} flexShrink={0}>
             <LanguageSelector />
             <Box display={{ xs: 'block', sm: 'none' }}>
               <Button
