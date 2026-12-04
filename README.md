@@ -22,6 +22,10 @@ A documentação completa, instruções de instalação e o guia oficial deste p
 
 ## Documentação
 
+- [Manual de instalação e uso (2026.2)](https://fga-eps-mds.github.io/2026.2-MeasureSoftGram-DOC/docs/produto/manual-instalacao/)
+  - Acesso ao ambiente web de homologação (cadastro, login via GitHub e GitLab, organização, produto e repositório)
+  - Instalação e uso da CLI, GitHub Action, GitLab CI/CD e estado atual do Plugin VS Code
+
 - [Documentação do Frontend](https://fga-eps-mds.github.io/MeasureSoftGram-Docs/docs/componente-front/)
   - Arquitetura e funcionamento do componente
   - Configuração e execução
