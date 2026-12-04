@@ -49,6 +49,7 @@
   "releaseDesc": "Release Description",
   "releaseIniDate": "Release Start Date",
   "releaseIniDateError": "Release Start Date is required",
+  "releaseIniDateLocked": "Automatically set to the day after the previous release ends",
   "releaseFinDate": "Release End Date",
   "releaseFinDateError": "Release End Date is required",
   "startingPoint": "Configuration starting point",

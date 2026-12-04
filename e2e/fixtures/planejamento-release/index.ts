@@ -51,5 +51,6 @@ export const comRepositorios: ApiHandlers = {
   [`${PRODUCT_API}/entity-relationship-tree/`]: entityTree,
   [`${PRODUCT_API}/current/goal/`]: { id: 1, created_at: '2026-02-01T12:00:00Z', data: {}, allow_dynamic: false },
   [`${PRODUCT_API}/default/pre-config/`]: defaultPreConfig,
+  [`${PRODUCT_API}/release/next-start-date/`]: { next_start_at: null, has_previous_release: false },
   '/v1/balance-matrix/': page([])
 };

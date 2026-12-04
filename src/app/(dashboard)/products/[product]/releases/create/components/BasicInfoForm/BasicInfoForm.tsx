@@ -17,6 +17,7 @@ interface BasicInfoFormProps {
   lastConfigMeta?: PreConfigMeta;
   lastConfigData?: PreConfigData;
   defaultConfigData?: PreConfigData;
+  isStartDateLocked?: boolean;
 }
 
 export default function BasicInfoForm({
@@ -28,6 +29,7 @@ export default function BasicInfoForm({
   lastConfigMeta,
   lastConfigData,
   defaultConfigData,
+  isStartDateLocked = false,
 }: BasicInfoFormProps) {
   const { t } = useTranslation('plan_release');
 
@@ -69,9 +71,10 @@ export default function BasicInfoForm({
         label={t('releaseIniDate')}
         required
         type="date"
+        disabled={isStartDateLocked}
         style={{ marginRight: '16px' }}
         error={!!errors?.start_at}
-        helperText={errors?.start_at?.message}
+        helperText={errors?.start_at?.message ?? (isStartDateLocked ? t('releaseIniDateLocked') : undefined)}
         {...register('start_at', {
           required: t('releaseIniDateError'),
         })}

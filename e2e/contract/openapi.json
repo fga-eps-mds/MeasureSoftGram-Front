@@ -5,10 +5,6 @@
         "description": "Swagger dos endpoints da API do measuresoftgram",
         "version": "v1"
     },
-    "host": "localhost",
-    "schemes": [
-        "http"
-    ],
     "basePath": "/api/v1",
     "consumes": [
         "application/json"
@@ -1735,6 +1731,38 @@
                                     }
                                 }
                             }
+                        }
+                    }
+                },
+                "tags": [
+                    "organizations"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "organization_pk",
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                },
+                {
+                    "name": "product_pk",
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                }
+            ]
+        },
+        "/organizations/{organization_pk}/products/{product_pk}/release/next-start-date/": {
+            "get": {
+                "operationId": "organizations_products_release_next_start_date",
+                "description": "",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/NextStartDate"
                         }
                     }
                 },
@@ -6258,7 +6286,6 @@
         "Release": {
             "required": [
                 "release_name",
-                "start_at",
                 "end_at",
                 "goal",
                 "repositories_ids"
@@ -6312,6 +6339,30 @@
                         "type": "integer"
                     },
                     "uniqueItems": true
+                },
+                "close_active_release": {
+                    "title": "Close active release",
+                    "type": "boolean",
+                    "default": false
+                }
+            }
+        },
+        "NextStartDate": {
+            "required": [
+                "next_start_at",
+                "has_previous_release"
+            ],
+            "type": "object",
+            "properties": {
+                "next_start_at": {
+                    "title": "Next start at",
+                    "type": "string",
+                    "format": "date-time",
+                    "x-nullable": true
+                },
+                "has_previous_release": {
+                    "title": "Has previous release",
+                    "type": "boolean"
                 }
             }
         },

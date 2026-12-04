@@ -49,6 +49,7 @@
   "releaseDesc": "Descrição da Release",
   "releaseIniDate": "Data de Inicio da Release",
   "releaseIniDateError": "Data de Inicio da Release é obrigatório",
+  "releaseIniDateLocked": "Definido automaticamente pelo dia seguinte ao término da release anterior",
   "releaseFinDate": "Data de Fim da Release",
   "releaseFinDateError": "Data de Fim da Release é obrigatório",
   "startingPoint": "Ponto de partida da configuração",

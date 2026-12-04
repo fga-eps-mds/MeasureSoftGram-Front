@@ -125,6 +125,13 @@ describe('ReleaseInfo Component', () => {
       },
     });
 
+    (productQuery.getNextReleaseStartDate as jest.Mock).mockResolvedValue({
+      data: {
+        next_start_at: null,
+        has_previous_release: false,
+      },
+    });
+
     (productQuery.getProductDefaultPreConfig as jest.Mock).mockResolvedValue({
       data: {
         "characteristics": [
@@ -1699,6 +1706,87 @@ describe('ReleaseInfo Component', () => {
       await waitFor(() => expect(toastError).toHaveBeenCalledWith('submitPendingComparisons', expect.anything()));
       expect(await screen.findByText('groupProgress')).toBeInTheDocument();
       expect(productQuery.postPreConfig).not.toHaveBeenCalled();
+    });
+
+    it('preenche e trava start_at quando há release anterior e omite start_at ao criar release', async () => {
+      (productQuery.getNextReleaseStartDate as jest.Mock).mockResolvedValueOnce({
+        data: {
+          next_start_at: '2026-06-11T00:00:00',
+          has_previous_release: true,
+        },
+      });
+      (productQuery.createProductRelease as jest.Mock).mockClear();
+
+      await act(async () => {
+        render(<ReleaseCreation />);
+      });
+
+      const startInput = screen.getByTestId('inicio-release') as HTMLInputElement;
+      expect(startInput.value).toBe('2026-06-11');
+      expect(startInput).toBeDisabled();
+      expect(screen.getByText('releaseIniDateLocked')).toBeInTheDocument();
+
+      fireEvent.change(screen.getByTestId('apelido-release'), { target: { value: 'Release Contínua' } });
+      fireEvent.click(screen.getByLabelText('startingPointDefault'));
+      await clickButtonAndWaitFor('next', 'balanceGoal');
+      fireEvent.click(await screen.findByText('end', { selector: 'button' }));
+
+      await waitFor(() => expect(productQuery.createProductRelease).toHaveBeenCalledTimes(1));
+      const submittedPayload = (productQuery.createProductRelease as jest.Mock).mock.calls[0][2];
+      expect(submittedPayload).not.toHaveProperty('start_at');
+    });
+
+    it('permite editar start_at e envia o valor informado quando é a primeira release', async () => {
+      (productQuery.getNextReleaseStartDate as jest.Mock).mockResolvedValueOnce({
+        data: {
+          next_start_at: null,
+          has_previous_release: false,
+        },
+      });
+      (productQuery.createProductRelease as jest.Mock).mockClear();
+
+      await act(async () => {
+        render(<ReleaseCreation />);
+      });
+
+      const startInput = screen.getByTestId('inicio-release') as HTMLInputElement;
+      const endInput = screen.getByTestId('fim-release') as HTMLInputElement;
+      expect(startInput).not.toBeDisabled();
+
+      fireEvent.change(screen.getByTestId('apelido-release'), { target: { value: 'Primeira Release' } });
+      fireEvent.change(startInput, { target: { value: '2026-06-01' } });
+      fireEvent.change(endInput, { target: { value: '2026-06-10' } });
+      expect(startInput.value).toBe('2026-06-01');
+
+      fireEvent.click(screen.getByLabelText('startingPointDefault'));
+      await clickButtonAndWaitFor('next', 'balanceGoal');
+      fireEvent.click(await screen.findByText('end', { selector: 'button' }));
+
+      await waitFor(() => expect(productQuery.createProductRelease).toHaveBeenCalledTimes(1));
+      const submittedPayload = (productQuery.createProductRelease as jest.Mock).mock.calls[0][2];
+      expect(submittedPayload).toHaveProperty('start_at', '2026-06-01');
+    });
+
+    it('ajusta end_at quando next_start_at é posterior ao fim padrão e mantém editável se consulta falhar', async () => {
+      (productQuery.getNextReleaseStartDate as jest.Mock).mockResolvedValueOnce({
+        data: {
+          next_start_at: '2099-06-11T00:00:00',
+          has_previous_release: true,
+        },
+      });
+
+      const { unmount } = render(<ReleaseCreation />);
+      await waitFor(() => {
+        expect((screen.getByTestId('inicio-release') as HTMLInputElement).value).toBe('2099-06-11');
+      });
+      expect((screen.getByTestId('fim-release') as HTMLInputElement).value).toBe('2099-06-18');
+      unmount();
+
+      (productQuery.getNextReleaseStartDate as jest.Mock).mockRejectedValueOnce(new Error('network error'));
+      render(<ReleaseCreation />);
+      await waitFor(() => {
+        expect(screen.getByTestId('inicio-release')).not.toBeDisabled();
+      });
     });
   });
 });

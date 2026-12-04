@@ -378,6 +378,11 @@ class ProductQuery {
     const url = `/v1/organizations/${organizationId}/products/${productId}/release/is-valid/?nome=${form.release_name}&dt-inicial=${form.start_at}&dt-final=${form.end_at}`;
     return api.get<any>(url);
   }
+
+  async getNextReleaseStartDate(organizationId: string, productId: string) {
+    const url = `/v1/organizations/${organizationId}/products/${productId}/release/next-start-date/`;
+    return api.get<{ next_start_at: string | null; has_previous_release: boolean }>(url);
+  }
 }
 
 export const productQuery = new ProductQuery();

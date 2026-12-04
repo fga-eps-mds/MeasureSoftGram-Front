@@ -138,6 +138,7 @@ export const planejamentoComPesos: ApiHandlers = {
   },
   // O Service responde `{message}`; o schema documenta uma página. O Front só olha o status.
   [`${PRODUCT_API}/release/is-valid/`]: { ...paged([]), message: 'Parametros válidos para criação de Release' },
+  [`${PRODUCT_API}/release/next-start-date/`]: { next_start_at: null, has_previous_release: false },
   [`${PRODUCT_API}/ahp/scale/`]: SAATY_SCALE,
   [`${PRODUCT_API}/create/release-config/`]: onWrite('POST', {
     id: 8,
