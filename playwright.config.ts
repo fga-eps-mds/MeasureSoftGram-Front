@@ -6,6 +6,13 @@ const BASE_URL = `http://localhost:${PORT}`;
 const SERVICE_URL = `http://localhost:${SERVICE_PORT}`;
 
 /**
+ * Com E2E_VIDEO=1 cada teste vira um vídeo em 720p, com as ações mais lentas para quem assiste. O
+ * scripts/e2e-videos.mjs junta os vídeos dos CAs num vídeo corrido por US, para a aba Comportamento funcional da DOC.
+ */
+const VIDEO = !!process.env.E2E_VIDEO;
+const VIDEO_SIZE = { width: 1280, height: 720 };
+
+/**
  * E2E do Front. O navegador fala só com o /bff, e toda chamada a /bff/v1 é interceptada por page.route (ver
  * e2e/support/api.ts). O que o servidor do Next pede ao Service por conta própria (validar o token da sessão, o client id
  * do OAuth, trocar o code, encerrar a sessão) vai para o Service fake de e2e/support/mock-service.mjs.
@@ -19,6 +26,8 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
+  // o slowMo deixa cada teste bem mais longo
+  ...(VIDEO && { timeout: 120_000 }),
   // o JSON fica fora de playwright-report (o reporter HTML limpa a pasta) e alimenta scripts/e2e-acceptance-comment.mjs
   reporter: [['list'], ['html', { open: 'never' }], ['json', { outputFile: 'e2e-results.json' }]],
   use: {
@@ -27,7 +36,8 @@ export default defineConfig({
     timezoneId: 'America/Sao_Paulo',
     // sem Service Worker, nada passa por fora do page.route
     serviceWorkers: 'block',
-    trace: 'on-first-retry'
+    trace: 'on-first-retry',
+    ...(VIDEO && { video: { mode: 'on', size: VIDEO_SIZE }, launchOptions: { slowMo: 400 } })
   },
   projects: [
     { name: 'chromium', grepInvert: new RegExp(OAUTH_SERVER_TAG), use: { ...devices['Desktop Chrome'] } },
