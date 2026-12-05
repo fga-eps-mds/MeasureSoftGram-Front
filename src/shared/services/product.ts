@@ -13,6 +13,7 @@ import {
   CorrelationLevel
 } from '@customTypes/product';
 import { PreConfigData, PreConfigRoot, ReleaseInfoForm } from '@customTypes/preConfig';
+import { AHPGroupComparison } from '@customTypes/ahp';
 import { ProductQualityBand, ProductQualityBands } from '@customTypes/qualityBands';
 
 import { AxiosError, AxiosRequestConfig } from 'axios';
@@ -73,7 +74,8 @@ class ProductQuery {
     return api.get<MeasuresHistory>(url);
   }
 
-  async postPreConfig(organizationId: string, productId: string, data: { name: string; data: PreConfigData }) {
+  /** `comparisons`: grupos definidos por comparação (US13.01), gravados com a configuração. */
+  async postPreConfig(organizationId: string, productId: string, data: { name: string; data: PreConfigData; comparisons?: AHPGroupComparison[] }) {
     return api.post(`/v1/organizations/${organizationId}/products/${productId}/create/release-config/`, data);
   }
 
@@ -375,6 +377,11 @@ class ProductQuery {
   async getIsReleaseValid(organizationId: string, productId: string, form: ReleaseInfoForm) {
     const url = `/v1/organizations/${organizationId}/products/${productId}/release/is-valid/?nome=${form.release_name}&dt-inicial=${form.start_at}&dt-final=${form.end_at}`;
     return api.get<any>(url);
+  }
+
+  async getNextReleaseStartDate(organizationId: string, productId: string) {
+    const url = `/v1/organizations/${organizationId}/products/${productId}/release/next-start-date/`;
+    return api.get<{ next_start_at: string | null; has_previous_release: boolean }>(url);
   }
 }
 

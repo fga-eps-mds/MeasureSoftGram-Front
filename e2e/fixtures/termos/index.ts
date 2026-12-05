@@ -25,7 +25,8 @@ const DADOS_COM_ERRO = [
   'correlation',
   'entity-relationship-tree',
   'current/goal',
-  'default/pre-config'
+  'default/pre-config',
+  'release/next-start-date'
 ];
 
 /**

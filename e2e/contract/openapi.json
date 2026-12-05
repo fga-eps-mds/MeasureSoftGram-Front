@@ -889,6 +889,87 @@
                 }
             ]
         },
+        "/organizations/{organization_pk}/products/{product_pk}/ahp/calculate/": {
+            "post": {
+                "operationId": "organizations_products_ahp_calculate_create",
+                "description": "",
+                "parameters": [
+                    {
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/AHPGroupCalculateRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/AHPGroupCalculateResponse"
+                        }
+                    }
+                },
+                "tags": [
+                    "organizations"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "organization_pk",
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                },
+                {
+                    "name": "product_pk",
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                }
+            ]
+        },
+        "/organizations/{organization_pk}/products/{product_pk}/ahp/scale/": {
+            "get": {
+                "operationId": "organizations_products_ahp_scale_list",
+                "description": "",
+                "parameters": [
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "A page number within the paginated result set.",
+                        "required": false,
+                        "type": "integer"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/AHPScaleResponse"
+                        }
+                    }
+                },
+                "tags": [
+                    "organizations"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "organization_pk",
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                },
+                {
+                    "name": "product_pk",
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                }
+            ]
+        },
         "/organizations/{organization_pk}/products/{product_pk}/all/goal/": {
             "get": {
                 "operationId": "organizations_products_all_goal_list",
@@ -1650,6 +1731,38 @@
                                     }
                                 }
                             }
+                        }
+                    }
+                },
+                "tags": [
+                    "organizations"
+                ]
+            },
+            "parameters": [
+                {
+                    "name": "organization_pk",
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                },
+                {
+                    "name": "product_pk",
+                    "in": "path",
+                    "required": true,
+                    "type": "string"
+                }
+            ]
+        },
+        "/organizations/{organization_pk}/products/{product_pk}/release/next-start-date/": {
+            "get": {
+                "operationId": "organizations_products_release_next_start_date",
+                "description": "",
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/NextStartDate"
                         }
                     }
                 },
@@ -4409,6 +4522,165 @@
                 }
             }
         },
+        "AHPAnswer": {
+            "required": [
+                "a",
+                "b",
+                "intensity"
+            ],
+            "type": "object",
+            "properties": {
+                "a": {
+                    "title": "A",
+                    "type": "string",
+                    "minLength": 1
+                },
+                "b": {
+                    "title": "B",
+                    "type": "string",
+                    "minLength": 1
+                },
+                "preferred": {
+                    "title": "Preferred",
+                    "type": "string",
+                    "minLength": 1,
+                    "x-nullable": true
+                },
+                "intensity": {
+                    "title": "Intensity",
+                    "type": "string",
+                    "minLength": 1
+                }
+            }
+        },
+        "AHPGroupCalculateRequest": {
+            "required": [
+                "entities",
+                "answers"
+            ],
+            "type": "object",
+            "properties": {
+                "entities": {
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "minLength": 1
+                    }
+                },
+                "answers": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/AHPAnswer"
+                    }
+                }
+            }
+        },
+        "AHPConflict": {
+            "required": [
+                "a",
+                "b",
+                "answer",
+                "suggested",
+                "suggested_ratio"
+            ],
+            "type": "object",
+            "properties": {
+                "a": {
+                    "title": "A",
+                    "type": "string",
+                    "minLength": 1
+                },
+                "b": {
+                    "title": "B",
+                    "type": "string",
+                    "minLength": 1
+                },
+                "answer": {
+                    "$ref": "#/definitions/AHPAnswer"
+                },
+                "suggested": {
+                    "$ref": "#/definitions/AHPAnswer"
+                },
+                "suggested_ratio": {
+                    "title": "Suggested ratio",
+                    "type": "number"
+                }
+            },
+            "x-nullable": true
+        },
+        "AHPGroupCalculateResponse": {
+            "required": [
+                "priorities",
+                "weights",
+                "consistency_ratio",
+                "consistent",
+                "cr_threshold",
+                "conflict"
+            ],
+            "type": "object",
+            "properties": {
+                "priorities": {
+                    "title": "Priorities",
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "number"
+                    }
+                },
+                "weights": {
+                    "title": "Weights",
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "integer"
+                    }
+                },
+                "consistency_ratio": {
+                    "title": "Consistency ratio",
+                    "type": "number",
+                    "x-nullable": true
+                },
+                "consistent": {
+                    "title": "Consistent",
+                    "type": "boolean"
+                },
+                "cr_threshold": {
+                    "title": "Cr threshold",
+                    "type": "number"
+                },
+                "conflict": {
+                    "$ref": "#/definitions/AHPConflict",
+                    "x-nullable": true
+                }
+            }
+        },
+        "AHPScaleResponse": {
+            "required": [
+                "scale",
+                "phrases",
+                "cr_threshold"
+            ],
+            "type": "object",
+            "properties": {
+                "scale": {
+                    "title": "Scale",
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "integer"
+                    }
+                },
+                "phrases": {
+                    "title": "Phrases",
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "string",
+                        "minLength": 1
+                    }
+                },
+                "cr_threshold": {
+                    "title": "Cr threshold",
+                    "type": "number"
+                }
+            }
+        },
         "AllGoals": {
             "type": "object",
             "properties": {
@@ -4959,6 +5231,39 @@
                 }
             }
         },
+        "AHPGroupComparisonInput": {
+            "required": [
+                "group_path",
+                "entities",
+                "answers"
+            ],
+            "type": "object",
+            "properties": {
+                "group_path": {
+                    "title": "Group path",
+                    "type": "string",
+                    "minLength": 1
+                },
+                "entities": {
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "minLength": 1
+                    }
+                },
+                "answers": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/AHPAnswer"
+                    }
+                },
+                "accepted_inconsistent": {
+                    "title": "Accepted inconsistent",
+                    "type": "boolean",
+                    "default": false
+                }
+            }
+        },
         "ReleaseConfiguration": {
             "required": [
                 "data"
@@ -4990,6 +5295,12 @@
                     "title": "Created config",
                     "type": "boolean",
                     "readOnly": true
+                },
+                "comparisons": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/AHPGroupComparisonInput"
+                    }
                 }
             }
         },
@@ -5975,7 +6286,6 @@
         "Release": {
             "required": [
                 "release_name",
-                "start_at",
                 "end_at",
                 "goal",
                 "repositories_ids"
@@ -6029,6 +6339,30 @@
                         "type": "integer"
                     },
                     "uniqueItems": true
+                },
+                "close_active_release": {
+                    "title": "Close active release",
+                    "type": "boolean",
+                    "default": false
+                }
+            }
+        },
+        "NextStartDate": {
+            "required": [
+                "next_start_at",
+                "has_previous_release"
+            ],
+            "type": "object",
+            "properties": {
+                "next_start_at": {
+                    "title": "Next start at",
+                    "type": "string",
+                    "format": "date-time",
+                    "x-nullable": true
+                },
+                "has_previous_release": {
+                    "title": "Has previous release",
+                    "type": "boolean"
                 }
             }
         },

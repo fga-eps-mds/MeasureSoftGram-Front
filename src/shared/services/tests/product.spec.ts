@@ -113,6 +113,16 @@ describe('ProductQuery', () => {
     expect(api.post).toHaveBeenCalledWith(`/v1/organizations/${organizationId}/products/${productId}/release/`, {});
   });
 
+  it('getNextReleaseStartDate should call api.get with the right URL', async () => {
+    const organizationId = '1';
+    const productId = '2';
+
+    await productQuery.getNextReleaseStartDate(organizationId, productId);
+    expect(api.get).toHaveBeenCalledWith(
+      `/v1/organizations/${organizationId}/products/${productId}/release/next-start-date/`
+    );
+  });
+
   it('getIsReleaseValid should call api.get with the right URL', async () => {
     const organizationId = '1';
     const productId = '2';

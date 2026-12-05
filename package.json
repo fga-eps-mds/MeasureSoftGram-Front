@@ -17,6 +17,7 @@
     "update-snapshot": "TZ=America/Sao_Paulo jest --updateSnapshot",
     "e2e": "playwright test",
     "e2e:ui": "playwright test --ui",
+    "e2e:videos": "E2E_VIDEO=1 playwright test --workers=1; node scripts/e2e-videos.mjs",
     "i18n:extract": "i18next-cli extract",
     "i18n:check": "i18next-cli extract --ci --dry-run"
   },
