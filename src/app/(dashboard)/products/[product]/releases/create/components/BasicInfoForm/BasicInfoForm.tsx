@@ -1,5 +1,5 @@
 import React from 'react';
-import { Box, TextField } from '@mui/material';
+import { Box, Checkbox, FormControlLabel, TextField } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { FieldErrors, UseFormRegister, UseFormTrigger, UseFormWatch } from 'react-hook-form';
 import { PreConfigData, PreConfigMeta, ReleaseInfoForm } from '@customTypes/preConfig';
@@ -18,6 +18,9 @@ interface BasicInfoFormProps {
   lastConfigData?: PreConfigData;
   defaultConfigData?: PreConfigData;
   isStartDateLocked?: boolean;
+  canCloseActiveRelease?: boolean;
+  closeActiveRelease?: boolean;
+  onToggleCloseActiveRelease?: (checked: boolean) => void;
 }
 
 export default function BasicInfoForm({
@@ -30,6 +33,9 @@ export default function BasicInfoForm({
   lastConfigData,
   defaultConfigData,
   isStartDateLocked = false,
+  canCloseActiveRelease = false,
+  closeActiveRelease = false,
+  onToggleCloseActiveRelease,
 }: BasicInfoFormProps) {
   const { t } = useTranslation('plan_release');
 
@@ -101,6 +107,19 @@ export default function BasicInfoForm({
         sx={{ flex: 1 }}
       />
     </Box>
+    {canCloseActiveRelease && (
+      <FormControlLabel
+        style={{ marginBottom: '16px' }}
+        control={
+          <Checkbox
+            checked={closeActiveRelease}
+            onChange={(e) => onToggleCloseActiveRelease?.(e.target.checked)}
+            inputProps={{ 'data-testid': 'close-active-release-checkbox' } as any}
+          />
+        }
+        label={t('closeActiveReleaseOption')}
+      />
+    )}
     <StartingPointSelector
       value={startingPoint}
       onChange={setStartingPoint}

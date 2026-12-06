@@ -94,6 +94,7 @@
   "balanceGoalTooltip": "The proper balancing of objectives should be considered with a focus on what is planned to be achieved.",
   "allowBalanceGoal": "Allow dynamic balancing",
   "conflictDates": "There is already an active release during the selected period. Would you like to close it to proceed with the new release?",
+  "closeActiveReleaseOption": "Close active release (ends yesterday) and start new release today",
   "measures-desc": {
     "passed_tests": "",
     "test_builds": "",

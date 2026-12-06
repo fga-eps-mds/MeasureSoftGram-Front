@@ -5,8 +5,18 @@ import { useTranslation } from 'react-i18next';
 import { productQuery } from '@services/product';
 import { useRouter } from '@hooks/useRouter';
 import { ahpService } from '@services/ahp';
+import { mutate } from 'swr';
 import { runGuardedNavigation } from '@utils/navigationGuard';
 import ReleaseCreation from '../ReleaseCreation';
+
+jest.mock('swr', () => {
+  const actual = jest.requireActual('swr');
+  return {
+    __esModule: true,
+    ...actual,
+    mutate: jest.fn(() => Promise.resolve()),
+  };
+});
 
 jest.mock('@hooks/useRouter', () => ({
   useRouter: jest.fn(),
@@ -1787,6 +1797,97 @@ describe('ReleaseInfo Component', () => {
       await waitFor(() => {
         expect(screen.getByTestId('inicio-release')).not.toBeDisabled();
       });
+    });
+
+    it('revalida cache da lista de releases após criar nova release (BUG36.02)', async () => {
+      const releaseListRequest = {
+        url: '/v1/organizations/org/products/123/release/',
+        method: 'get',
+      };
+      (productQuery.getReleaseList as jest.Mock).mockReturnValue(releaseListRequest);
+      (productQuery.getNextReleaseStartDate as jest.Mock).mockResolvedValueOnce({
+        data: { next_start_at: null, has_previous_release: false },
+      });
+      (mutate as jest.Mock).mockClear();
+
+      await act(async () => {
+        render(<ReleaseCreation />);
+      });
+
+      fireEvent.change(screen.getByTestId('apelido-release'), { target: { value: 'Release Atualiza Lista' } });
+      fireEvent.click(screen.getByLabelText('startingPointDefault'));
+      await clickButtonAndWaitFor('next', 'balanceGoal');
+      fireEvent.click(await screen.findByText('end', { selector: 'button' }));
+
+      await waitFor(() => expect(productQuery.createProductRelease).toHaveBeenCalled());
+      await waitFor(() => {
+        expect(mutate).toHaveBeenCalledWith(JSON.stringify(releaseListRequest));
+      });
+    });
+
+    it('não chama updateReleaseEndDate ao confirmar modal de conflito e envia close_active_release na criação (BUG36.01)', async () => {
+      const mockError = new Error('Erro ao verificar release') as any;
+      mockError.response = {
+        data: {
+          detail: dateErrorMsg,
+          release: { id: 123 },
+        },
+      };
+      (productQuery.getIsReleaseValid as jest.Mock).mockRejectedValueOnce(mockError);
+      (productQuery.updateReleaseEndDate as jest.Mock).mockClear();
+      (productQuery.createProductRelease as jest.Mock).mockClear();
+
+      await act(async () => {
+        render(<ReleaseCreation />);
+      });
+
+      fireEvent.change(screen.getByTestId('apelido-release'), { target: { value: 'Release Conflito Atômico' } });
+      fireEvent.click(screen.getByLabelText('startingPointDefault'));
+      fireEvent.click(screen.getByText(/Next/i));
+
+      fireEvent.click(await screen.findByTestId('confirmBtnClick'));
+
+      await waitFor(() => expect(screen.queryByTestId('confirmBtnClick')).not.toBeInTheDocument());
+      expect(productQuery.updateReleaseEndDate).not.toHaveBeenCalled();
+
+      expect(await screen.findByText('balanceGoal')).toBeInTheDocument();
+      fireEvent.click(await screen.findByText('end', { selector: 'button' }));
+
+      await waitFor(() => expect(productQuery.createProductRelease).toHaveBeenCalledTimes(1));
+      const submittedPayload = (productQuery.createProductRelease as jest.Mock).mock.calls[0][2];
+      expect(submittedPayload).toHaveProperty('close_active_release', true);
+    });
+
+    it('permite optar por encerrar release em andamento quando next_start_at > hoje e envia close_active_release=true (BUG36.01)', async () => {
+      const { format } = jest.requireActual('date-fns');
+      const todayStr = format(new Date(), 'yyyy-MM-dd');
+      (productQuery.getNextReleaseStartDate as jest.Mock).mockResolvedValueOnce({
+        data: {
+          next_start_at: '2099-06-11T00:00:00',
+          has_previous_release: true,
+        },
+      });
+      (productQuery.createProductRelease as jest.Mock).mockClear();
+
+      await act(async () => {
+        render(<ReleaseCreation />);
+      });
+
+      const closeCheckbox = await screen.findByTestId('close-active-release-checkbox');
+      fireEvent.click(closeCheckbox);
+
+      const startInput = screen.getByTestId('inicio-release') as HTMLInputElement;
+      expect(startInput.value).toBe(todayStr);
+
+      fireEvent.change(screen.getByTestId('apelido-release'), { target: { value: 'Release Encerra Ativa' } });
+      fireEvent.click(screen.getByLabelText('startingPointDefault'));
+      await clickButtonAndWaitFor('next', 'balanceGoal');
+      fireEvent.click(await screen.findByText('end', { selector: 'button' }));
+
+      await waitFor(() => expect(productQuery.createProductRelease).toHaveBeenCalledTimes(1));
+      const submittedPayload = (productQuery.createProductRelease as jest.Mock).mock.calls[0][2];
+      expect(submittedPayload).not.toHaveProperty('start_at');
+      expect(submittedPayload).toHaveProperty('close_active_release', true);
     });
   });
 });

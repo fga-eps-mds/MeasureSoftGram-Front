@@ -6,11 +6,9 @@ import { Box, Container, Pagination, Skeleton, Stack, TextField, Typography, Too
 import AddchartIcon from '@mui/icons-material/Addchart';
 import { useTranslation } from 'react-i18next';
 import { useRouter } from '@hooks/useRouter';
-import { productQuery } from '@services/product';
 import { useProductContext } from '@contexts/ProductProvider';
 import { useOrganizationContext } from '@contexts/OrganizationProvider';
-import { useRequest } from '@hooks/useRequest';
-import { ReleasesPaginated } from '@customTypes/product';
+import { useReleaseList } from '@hooks/useReleaseList';
 import SearchButton from '@components/SearchButton';
 import ReleasesTable from '../components/ReleasesList/ReleasesTable';
 import filterReleaseList from './util/filterReleaseList';
@@ -25,11 +23,13 @@ const Releases: React.FC = () => {
   const [page, setPage] = useState<number>(1);
   const { currentProduct } = useProductContext();
   const { currentOrganization } = useOrganizationContext();
-  const { data: releaseList, isLoading } = useRequest<ReleasesPaginated>(
-    productQuery.getReleaseList(currentOrganization?.id as string, currentProduct?.id as string)
+  const { releaseList, isLoading } = useReleaseList(
+    currentOrganization?.id as string,
+    currentProduct?.id as string
   );
 
   const filteredReleaseList = useMemo(() => filterReleaseList(releaseList! ?? [], name, startDate, endDate), [releaseList, name, startDate, endDate])
+  const currentPage = Math.min(page, Math.max(1, Math.ceil(filteredReleaseList.length / RELEASES_PER_PAGE)));
   const createRelease = () => router.push(`/products/${router.query.product}/releases/create`);
 
   const { t } = useTranslation('releases');
@@ -107,9 +107,10 @@ const Releases: React.FC = () => {
               </Box>
             </Grid>
           </Grid>
-          <ReleasesTable releaseList={(filteredReleaseList.slice((page - 1) * RELEASES_PER_PAGE, page * RELEASES_PER_PAGE))} />
+          <ReleasesTable releaseList={(filteredReleaseList.slice((currentPage - 1) * RELEASES_PER_PAGE, currentPage * RELEASES_PER_PAGE))} />
           <Stack spacing={2} sx={{ mt: 2 }} justifyContent="center" alignItems="center">
             <Pagination
+              page={currentPage}
               count={Math.ceil(filteredReleaseList.length / RELEASES_PER_PAGE)}
               onChange={(e, newPage) => { setPage(newPage) }}
               color='primary'

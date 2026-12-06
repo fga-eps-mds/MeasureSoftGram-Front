@@ -6,6 +6,17 @@ import api from '../api';
 jest.mock('../api');
 
 describe('ProductQuery', () => {
+  it('deletes a release through the product-scoped endpoint', async () => {
+    (api.delete as jest.Mock).mockResolvedValueOnce({ status: 204 });
+    await productQuery.deleteRelease('1', '2', 3);
+    expect(api.delete).toHaveBeenCalledWith('/v1/organizations/1/products/2/release/3/');
+  });
+
+  it('propagates release deletion rejection to the confirmation flow', async () => {
+    (api.delete as jest.Mock).mockRejectedValueOnce(new Error('400'));
+    await expect(productQuery.deleteRelease('1', '2', 3)).rejects.toThrow('400');
+  });
+
   it('getAllProducts should call api.get with the right URL', async () => {
     const organizationId = '1';
     await productQuery.getAllProducts(organizationId);

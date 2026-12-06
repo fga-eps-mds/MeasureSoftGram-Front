@@ -52,6 +52,12 @@ exports[`<ReleasesList /> renders without crashing 1`] = `
                 >
                   Ver Detalhes
                 </th>
+                <th
+                  class="MuiTableCell-root MuiTableCell-head MuiTableCell-sizeMedium css-1ygcj2i-MuiTableCell-root"
+                  scope="col"
+                >
+                  Excluir release
+                </th>
               </tr>
             </thead>
             <tbody

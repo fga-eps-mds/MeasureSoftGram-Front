@@ -192,6 +192,8 @@ export interface ReleaseGoal {
 }
 
 export interface IReleases {
+  is_active?: boolean;
+  can_delete?: boolean;
   id: number;
   release_name: string;
   start_at: Date | string;

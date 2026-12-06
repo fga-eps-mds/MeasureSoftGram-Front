@@ -58,6 +58,7 @@ export interface ReleaseInfoForm {
   end_at: string;
   goal: number;
   repositories_ids: number[];
+  close_active_release?: boolean;
 }
 
 export type PreConfigAttribute = Measure | Subcharacteristic | Characteristic;

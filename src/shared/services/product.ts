@@ -124,6 +124,10 @@ class ProductQuery {
     return api.post(url, data);
   }
 
+  async deleteRelease(organizationId: string, productId: string, releaseId: number) {
+    return api.delete(`/v1/organizations/${organizationId}/products/${productId}/release/${releaseId}/`);
+  }
+
   async createProductRelease(organizationId: string, productId: string, data: any) {
     const url = `/v1/organizations/${organizationId}/products/${productId}/release/`;
     return api.post(url, data);
