@@ -6,11 +6,9 @@ import { Box, Container, Pagination, Skeleton, Stack, TextField, Typography, Too
 import AddchartIcon from '@mui/icons-material/Addchart';
 import { useTranslation } from 'react-i18next';
 import { useRouter } from '@hooks/useRouter';
-import { productQuery } from '@services/product';
 import { useProductContext } from '@contexts/ProductProvider';
 import { useOrganizationContext } from '@contexts/OrganizationProvider';
-import { useRequest } from '@hooks/useRequest';
-import { ReleasesPaginated } from '@customTypes/product';
+import { useReleaseList } from '@hooks/useReleaseList';
 import SearchButton from '@components/SearchButton';
 import ReleasesTable from '../components/ReleasesList/ReleasesTable';
 import filterReleaseList from './util/filterReleaseList';
@@ -25,8 +23,9 @@ const Releases: React.FC = () => {
   const [page, setPage] = useState<number>(1);
   const { currentProduct } = useProductContext();
   const { currentOrganization } = useOrganizationContext();
-  const { data: releaseList, isLoading } = useRequest<ReleasesPaginated>(
-    productQuery.getReleaseList(currentOrganization?.id as string, currentProduct?.id as string)
+  const { releaseList, isLoading } = useReleaseList(
+    currentOrganization?.id as string,
+    currentProduct?.id as string
   );
 
   const filteredReleaseList = useMemo(() => filterReleaseList(releaseList! ?? [], name, startDate, endDate), [releaseList, name, startDate, endDate])

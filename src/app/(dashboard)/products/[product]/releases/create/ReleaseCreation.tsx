@@ -31,6 +31,7 @@ import { GroupBadge } from './components/WeightsSummary/WeightsSummary';
 import { formatDecimal } from './components/GroupPreview/GroupPreview';
 import { useAhpComparison } from './hooks/useAhpComparison';
 import { useLeaveGuard } from './hooks/useLeaveGuard';
+import { refreshReleaseList } from '@hooks/useReleaseList';
 import { extractApiError } from '@utils/apiError';
 import { displayedCR } from './utils/ahp';
 
@@ -71,7 +72,8 @@ function ReleaseCreation() {
   const [configPageData, setConfigPageData] = useState<PreConfigData>();
   const [balanceMatrix, setBalanceMatrix] = useState<any>();
   const [releaseGoal, setReleaseGoal] = useState<any>();
-  const [releaseConflict, setReleaseConflict] = useState<string>();
+  const [nextStartDate, setNextStartDate] = useState<string | null>(null);
+  const [closeActiveRelease, setCloseActiveRelease] = useState<boolean>(false);
   const [hasPreviousRelease, setHasPreviousRelease] = useState<boolean>(false);
 
   const router = useRouter();
@@ -105,17 +107,23 @@ function ReleaseCreation() {
 
   function applyNextStartDate(nextStartResult: PromiseSettledResult<any>) {
     if (nextStartResult.status !== 'fulfilled') {
+      setNextStartDate(null);
+      setCloseActiveRelease(false);
       setHasPreviousRelease(false);
       return;
     }
 
     const nextData = nextStartResult.value?.data;
     if (!nextData?.has_previous_release || !nextData?.next_start_at) {
+      setNextStartDate(null);
+      setCloseActiveRelease(false);
       setHasPreviousRelease(false);
       return;
     }
 
     const nextDate = nextData.next_start_at.slice(0, 10);
+    setNextStartDate(nextDate);
+    setCloseActiveRelease(false);
     setHasPreviousRelease(true);
     setValue('start_at', nextDate, { shouldValidate: true });
     if (getValues('end_at') < nextDate) {
@@ -245,6 +253,20 @@ function ReleaseCreation() {
     setWeightMethod(value);
   }
 
+  const todayStr = format(new Date(), 'yyyy-MM-dd');
+  const canCloseActiveRelease = Boolean(hasPreviousRelease && nextStartDate && nextStartDate > todayStr);
+
+  function handleToggleCloseActiveRelease(checked: boolean) {
+    setCloseActiveRelease(checked);
+    const targetStart = checked ? format(new Date(), 'yyyy-MM-dd') : (nextStartDate ?? format(new Date(), 'yyyy-MM-dd'));
+    setValue('start_at', targetStart, { shouldValidate: true });
+    if (getValues('end_at') < targetStart) {
+      setValue('end_at', format(addDays(new Date(`${targetStart}T12:00:00`), 7), 'yyyy-MM-dd'), {
+        shouldValidate: true,
+      });
+    }
+  }
+
   async function checkBasicValues() {
     if (Object.keys(errors).length !== 0)
       return;
@@ -254,28 +276,28 @@ function ReleaseCreation() {
       goToNextStep();
     } catch (error: any) {
       if (error?.response?.data?.detail === "Já existe uma release neste período") {
-        setReleaseConflict(error?.response?.data?.release?.id)
-        setShowChangeDateModal(true);
+        if (closeActiveRelease) {
+          goToNextStep();
+        } else {
+          setShowChangeDateModal(true);
+        }
       }
       else
         toast.error(`${error?.response?.data?.detail}`, { autoClose: 10000 })
     }
   };
 
-  async function handleReleaseDateModal() {
-    try {
-      const newDate = new Date(getValues('start_at'))
-      newDate.setDate(newDate.getDate() - 1);
-
-      setShowChangeDateModal(false);
-
-      await productQuery.updateReleaseEndDate(organizationId, productId, releaseConflict!, { end_at: newDate });
-      void checkBasicValues();
+  function handleReleaseDateModal() {
+    setShowChangeDateModal(false);
+    setCloseActiveRelease(true);
+    const today = format(new Date(), 'yyyy-MM-dd');
+    setValue('start_at', today, { shouldValidate: true });
+    if (getValues('end_at') < today) {
+      setValue('end_at', format(addDays(new Date(`${today}T12:00:00`), 7), 'yyyy-MM-dd'), {
+        shouldValidate: true,
+      });
     }
-    catch (error: any) {
-      setShowChangeDateModal(false);
-      toast.error(`${error?.response?.data?.detail}`, { autoClose: 10000 });
-    }
+    goToNextStep();
   }
 
   function handleChangeRefValue(value: boolean) {
@@ -308,6 +330,9 @@ function ReleaseCreation() {
           lastConfigData={lastConfigPageData}
           defaultConfigData={defaultPageData}
           isStartDateLocked={hasPreviousRelease}
+          canCloseActiveRelease={canCloseActiveRelease}
+          closeActiveRelease={closeActiveRelease}
+          onToggleCloseActiveRelease={handleToggleCloseActiveRelease}
         />
       case 'entities':
         return <EntitySelectionForm changeRefValue={changeRefValue} setChangeRefValue={handleChangeRefValue} configPageData={configPageData!} setConfigPageData={setConfigPageData} />
@@ -506,9 +531,15 @@ function ReleaseCreation() {
 
       release.goal = productGoalResult.data.id;
       const { start_at: _startAt, ...releaseWithoutStartAt } = release;
-      const releasePayload = hasPreviousRelease ? releaseWithoutStartAt : release;
+      let releasePayload: typeof release | typeof releaseWithoutStartAt = release;
+      if (closeActiveRelease) {
+        releasePayload = { ...releaseWithoutStartAt, close_active_release: true };
+      } else if (hasPreviousRelease) {
+        releasePayload = releaseWithoutStartAt;
+      }
 
       await productQuery.createProductRelease(organizationId, productId, releasePayload);
+      await refreshReleaseList(organizationId, productId);
 
       toast.success(t('releaseCreated'), { autoClose: 6000 });
       leaveGuard.allowLeave();

@@ -94,6 +94,7 @@
   "balanceGoalTooltip": "O balanceamento adequado dos objetivos deve ser pensado visando o que deve ser planejado a ser alcançado",
   "allowBalanceGoal": "Permitir o balanceamento dinâmico",
   "conflictDates": "Já existe uma release ativa no período selecionado. Gostaria de encerrá-la para prosseguir com a nova release?",
+  "closeActiveReleaseOption": "Encerrar release em andamento (fecha ontem) e iniciar nova release hoje",
   "measures-desc": {
     "passed_tests": "",
     "test_builds": "",
