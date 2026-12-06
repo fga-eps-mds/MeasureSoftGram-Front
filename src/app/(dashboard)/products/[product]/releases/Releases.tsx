@@ -29,6 +29,7 @@ const Releases: React.FC = () => {
   );
 
   const filteredReleaseList = useMemo(() => filterReleaseList(releaseList! ?? [], name, startDate, endDate), [releaseList, name, startDate, endDate])
+  const currentPage = Math.min(page, Math.max(1, Math.ceil(filteredReleaseList.length / RELEASES_PER_PAGE)));
   const createRelease = () => router.push(`/products/${router.query.product}/releases/create`);
 
   const { t } = useTranslation('releases');
@@ -106,9 +107,10 @@ const Releases: React.FC = () => {
               </Box>
             </Grid>
           </Grid>
-          <ReleasesTable releaseList={(filteredReleaseList.slice((page - 1) * RELEASES_PER_PAGE, page * RELEASES_PER_PAGE))} />
+          <ReleasesTable releaseList={(filteredReleaseList.slice((currentPage - 1) * RELEASES_PER_PAGE, currentPage * RELEASES_PER_PAGE))} />
           <Stack spacing={2} sx={{ mt: 2 }} justifyContent="center" alignItems="center">
             <Pagination
+              page={currentPage}
               count={Math.ceil(filteredReleaseList.length / RELEASES_PER_PAGE)}
               onChange={(e, newPage) => { setPage(newPage) }}
               color='primary'

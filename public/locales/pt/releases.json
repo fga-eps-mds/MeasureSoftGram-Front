@@ -12,6 +12,18 @@
     "name": "Nome",
     "details": "Ver Detalhes",
     "startDate": "Início da Release",
-    "endDate": "Fim da Release"
+    "endDate": "Fim da Release",
+    "active": "Ativa"
+  },
+  "delete": {
+    "action": "Excluir release",
+    "label": "Excluir release {{name}}",
+    "blocked": "Apenas a última release do produto pode ser excluída",
+    "confirmation": "Excluir a release {{name}}? As medições coletadas não serão apagadas e ficarão aguardando a próxima release que cubra suas datas.",
+    "cancel": "Cancelar",
+    "pending": "Excluindo…",
+    "success": "Release excluída com sucesso.",
+    "error": "Não foi possível excluir a release. Atualize a lista e tente novamente.",
+    "refreshError": "Release excluída, mas não foi possível atualizar a lista. Recarregue a página."
   }
 }
