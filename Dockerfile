@@ -10,7 +10,7 @@
 # ============================================================
 
 # ---------- builder ----------
-FROM node:20-alpine AS builder
+FROM node:25-alpine AS builder
 
 # build-args inlined no bundle (next.config `env` + prefixo NEXT_PUBLIC_,
 # avaliados em build-time). Cada ambiente sobrescreve via --build-arg (ver
@@ -42,7 +42,7 @@ RUN --mount=type=cache,target=/usr/src/.next/cache \
     pnpm build
 
 # ---------- runner ----------
-FROM node:20-alpine AS runner
+FROM node:25-alpine AS runner
 
 ENV NODE_ENV=production
 ENV PORT=3000
