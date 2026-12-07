@@ -1,10 +1,12 @@
+'use client';
+
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { Avatar, Box, Button, ListItemIcon, ListItemText, Menu, MenuItem } from '@mui/material';
 import { Logout } from '@mui/icons-material';
 import { FaCog } from 'react-icons/fa';
 import { FiChevronDown } from 'react-icons/fi';
-import { useRouter } from 'next/router';
+import { useRouter } from '@hooks/useRouter';
 import { useProviderTranslation as useTranslation } from '@hooks/useProviderTranslation';
 
 import { SideMenuProvider } from '@contexts/SidebarProvider/SideMenuProvider';
@@ -55,8 +57,10 @@ function HeaderUserMenu() {
           },
         }}
       >
-        <Avatar sx={{ width: 32, height: 32, backgroundColor: '#000' }} />
-        <Box sx={{ fontWeight: 500, fontSize: '15px' }}>{session?.username ?? '???'}</Box>
+        <Avatar src={session?.avatar_url} sx={{ width: 32, height: 32, backgroundColor: '#000' }} />
+        <Box sx={{ fontWeight: 500, fontSize: '15px' }}>
+          {session?.username || session?.email || t('user-fallback')}
+        </Box>
         <FiChevronDown fontSize={20} />
       </Button>
       <Menu
@@ -69,7 +73,7 @@ function HeaderUserMenu() {
         <MenuItem
           onClick={() => {
             handleClose();
-            void router.push('/config');
+            router.push('/config');
           }}
         >
           <ListItemIcon>
@@ -94,8 +98,11 @@ function HeaderUserMenu() {
   );
 }
 
+const ROUTES_WITHOUT_BREADCRUMB = ['/home', '/about'];
+
 function Layout({ children, rightSide, disableBreadcrumb = false }: Props) {
   useQuery();
+  const { pathname } = useRouter();
   const { productsList } = useProductContext();
   const { organizationList } = useOrganizationContext();
 
@@ -121,7 +128,7 @@ function Layout({ children, rightSide, disableBreadcrumb = false }: Props) {
         </Styles.TopHeaderArea>
       )}
       <Styles.MainContentArea>
-        {!disableBreadcrumb && <Breadcrumbs />}
+        {!disableBreadcrumb && !ROUTES_WITHOUT_BREADCRUMB.includes(pathname) && <Breadcrumbs />}
         {children}
       </Styles.MainContentArea>
       <Styles.RightSideArea>{rightSide}</Styles.RightSideArea>

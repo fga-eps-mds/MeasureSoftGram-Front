@@ -1,0 +1,52 @@
+{
+  "release": {
+    "id": 2,
+    "created_at": "2026-08-10T12:00:00-03:00",
+    "start_at": "2026-08-17T00:00:00-03:00",
+    "end_at": "2026-10-16T00:00:00-03:00",
+    "release_name": "R2",
+    "description": "Segunda release",
+    "created_by": 1,
+    "product": 1,
+    "goal": 80
+  },
+  "planned": [
+    {
+      "name": "reliability",
+      "value": 0.7
+    },
+    {
+      "name": "maintainability",
+      "value": 0.6
+    }
+  ],
+  "accomplished": [
+    {
+      "repository_name": "MeasureSoftGram-Service",
+      "characteristics": [
+        {
+          "name": "reliability",
+          "value": 0.74,
+          "diff": 0
+        },
+        {
+          "name": "maintainability",
+          "value": 0.55,
+          "diff": 0.05
+        }
+      ],
+      "norm_diff": 0.07
+    },
+    {
+      "repository_name": "MeasureSoftGram-Front",
+      "characteristics": [
+        {
+          "name": "reliability",
+          "value": 0.8,
+          "diff": 0
+        }
+      ],
+      "norm_diff": 0.1
+    }
+  ]
+}

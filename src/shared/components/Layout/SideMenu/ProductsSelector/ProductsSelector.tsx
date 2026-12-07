@@ -1,8 +1,8 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { FiBox } from 'react-icons/fi';
 import LetterAvatar from '@components/LetterAvatar';
 import { useProductContext } from '@contexts/ProductProvider';
-import { useRouter } from 'next/router';
+import { useRouter } from '@hooks/useRouter';
 import { useOrganizationContext } from '@contexts/OrganizationProvider';
 import { useSideMenuContext } from '@contexts/SidebarProvider/SideMenuProvider';
 import { useProviderTranslation as useTranslation } from '@hooks/useProviderTranslation';
@@ -21,7 +21,7 @@ function ProductSelector() {
       const selectedProduct = productsList.find(product => product.id === value.id) || null;
       setCurrentProduct(selectedProduct);
       closeOverlay();
-      void router.push(`/products/${currentOrganization?.id}-${selectedProduct?.id}-${selectedProduct?.name}`);
+      router.push(`/products/${currentOrganization?.id}-${selectedProduct?.id}-${selectedProduct?.name}`);
     }
   };
 

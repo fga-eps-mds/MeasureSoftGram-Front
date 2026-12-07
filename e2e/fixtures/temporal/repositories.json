@@ -1,0 +1,25 @@
+{
+  "count": 2,
+  "next": null,
+  "previous": null,
+  "results": [
+    {
+      "id": 7,
+      "name": "MeasureSoftGram-Service",
+      "description": "Repositório de exemplo do E2E.",
+      "url": "https://github.com/fga-eps-mds/MeasureSoftGram-Service",
+      "platform": "github",
+      "imported": true,
+      "latest_values": {}
+    },
+    {
+      "id": 9,
+      "name": "MeasureSoftGram-Front",
+      "description": "Repositório de exemplo do E2E.",
+      "url": "https://github.com/fga-eps-mds/MeasureSoftGram-Front",
+      "platform": "github",
+      "imported": true,
+      "latest_values": {}
+    }
+  ]
+}

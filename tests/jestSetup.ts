@@ -1,8 +1,8 @@
 import 'jest-canvas-mock';
-import * as hooks from 'next/router';
-import { NextRouter } from 'next/router';
 import '@testing-library/jest-dom';
 import { webcrypto } from 'node:crypto';
+import i18n from '../src/shared/i18n/i18n';
+import pt from '../src/shared/i18n/locales/pt';
 
 // O jsdom 19 nao expoe a Web Crypto API, que o navegador expoe.
 if (!globalThis.crypto?.getRandomValues) {
@@ -16,15 +16,15 @@ export const createMockedRoute = (
     push: jest.fn(), // <-- Adicionado aqui
     replace: jest.fn(),
     prefetch: jest.fn().mockResolvedValue(undefined),
-   } as unknown as NextRouter);
+   } as unknown as ReturnType<typeof import('@hooks/useRouter').useRouter>);
 
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore
 global.fetch = jest.fn();
 
 jest.mock('react-i18next', () => ({
-  useTranslation: () => ({
-    t: (key: string) => key,
+  Trans: jest.requireActual('react-i18next').Trans,
+  useTranslation: (namespace?: string | string[]) => ({
+    t: jest.requireActual('../src/shared/i18n/i18n').default.getFixedT('pt', namespace),
     // Adicionamos o objeto i18n mockado aqui:
     i18n: {
       language: 'pt-BR', // Simula que o idioma atual é português
@@ -33,5 +33,12 @@ jest.mock('react-i18next', () => ({
   }),
 }));
 
-jest.mock('next/config', () => () => ({ publicRuntimeConfig: {} }));
-jest.spyOn(hooks, 'useRouter').mockImplementation(() => createMockedRoute({ layer: undefined, product: undefined }));
+// quem precisa de outra rota troca a implementação (ver tests/helper/router.ts) ou mocka o módulo no próprio spec
+jest.mock('@hooks/useRouter', () => ({
+  useRouter: jest.fn(() => createMockedRoute({ layer: undefined, product: undefined })),
+  useNavigation: jest.fn(() => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn() }))
+}));
+
+Object.entries(pt).forEach(([namespace, resources]) => i18n.addResourceBundle('pt', namespace, resources));
+void i18n.changeLanguage('pt');
+beforeAll(() => i18n.changeLanguage('pt'));

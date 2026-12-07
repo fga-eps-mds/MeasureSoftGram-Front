@@ -1,6 +1,7 @@
 import React, { useMemo, useRef, useState, useCallback, useEffect } from 'react';
 import ReactEcharts from '@components/ECharts';
-import { Box, Button, Typography, Paper } from '@mui/material';
+import { Box, Button, Typography } from '@mui/material';
+import { useTranslation } from 'react-i18next';
 import { QualityModelNode } from '@customTypes/metamodel';
 import {
   buildEChartsTreeOption,
@@ -24,11 +25,39 @@ export interface MetamodelTreeChartProps {
   minHeight?: number;
 }
 
+const RENDER_START = 'metamodelo-render-start';
+const RENDER_END = 'metamodelo-render-end';
+const RENDER_TIME = 'metamodelo-render-time';
+
+/** Duração entre as marcas de início e fim, em ms, se o navegador souber medir. */
+function measureRenderTime(perf: Performance): number | undefined {
+  if (typeof perf.measure !== 'function') return undefined;
+  perf.measure(RENDER_TIME, RENDER_START, RENDER_END);
+  const measures = perf.getEntriesByName(RENDER_TIME);
+  const lastMeasure = measures[measures.length - 1];
+  return lastMeasure ? Math.round(lastMeasure.duration) : undefined;
+}
+
+/** Fecha a medição aberta quando a árvore chega e devolve a duração (CA8); undefined sem medição. */
+function finishRenderMeasure(): number | undefined {
+  const perf = typeof window === 'undefined' ? undefined : window.performance;
+  if (typeof perf?.getEntriesByName !== 'function' || typeof perf.mark !== 'function') return undefined;
+  if (perf.getEntriesByName(RENDER_START).length === 0) return undefined;
+  perf.mark(RENDER_END);
+  const duration = measureRenderTime(perf);
+  if (typeof perf.clearMarks === 'function') {
+    perf.clearMarks(RENDER_START);
+    perf.clearMarks(RENDER_END);
+  }
+  return duration;
+}
+
 export const MetamodelTreeChart: React.FC<MetamodelTreeChartProps> = ({
   treeData,
   onPerformanceMeasured,
   minHeight = 720,
 }) => {
+  const { t, i18n } = useTranslation('dashboards');
   const echartsRef = useRef<any>(null);
   const chartAreaRef = useRef<HTMLDivElement>(null);
   const [isAllExpanded, setIsAllExpanded] = useState(false);
@@ -42,7 +71,7 @@ export const MetamodelTreeChart: React.FC<MetamodelTreeChartProps> = ({
   useEffect(() => {
     if (typeof window !== 'undefined' && typeof window.performance?.mark === 'function' && treeData) {
       try {
-        window.performance.mark('metamodelo-render-start');
+        window.performance.mark(RENDER_START);
       } catch (e) {
         // ignora se a marcação não for suportada
       }
@@ -50,39 +79,13 @@ export const MetamodelTreeChart: React.FC<MetamodelTreeChartProps> = ({
   }, [treeData]);
 
   const handleChartFinished = useCallback(() => {
-    if (
-      typeof window !== 'undefined' &&
-      typeof window.performance?.getEntriesByName === 'function' &&
-      typeof window.performance?.mark === 'function'
-    ) {
-      try {
-        const startMarks = window.performance.getEntriesByName('metamodelo-render-start');
-        if (startMarks.length > 0) {
-          window.performance.mark('metamodelo-render-end');
-          if (typeof window.performance.measure === 'function') {
-            window.performance.measure(
-              'metamodelo-render-time',
-              'metamodelo-render-start',
-              'metamodelo-render-end'
-            );
-            const measures = window.performance.getEntriesByName('metamodelo-render-time');
-            const lastMeasure = measures[measures.length - 1];
-            if (lastMeasure) {
-              const duration = Math.round(lastMeasure.duration);
-              setRenderMs(duration);
-              if (onPerformanceMeasured) {
-                onPerformanceMeasured(duration);
-              }
-            }
-          }
-          if (typeof window.performance.clearMarks === 'function') {
-            window.performance.clearMarks('metamodelo-render-start');
-            window.performance.clearMarks('metamodelo-render-end');
-          }
-        }
-      } catch (e) {
-        // ignora erro de medição
-      }
+    try {
+      const duration = finishRenderMeasure();
+      if (duration === undefined) return;
+      setRenderMs(duration);
+      onPerformanceMeasured?.(duration);
+    } catch (e) {
+      // ignora erro de medição
     }
   }, [onPerformanceMeasured]);
 
@@ -103,7 +106,7 @@ export const MetamodelTreeChart: React.FC<MetamodelTreeChartProps> = ({
     if (!treeData) return null;
     const metricCounts = countMetricOccurrences(treeData);
     return enrichTreeNodes(treeData, metricCounts, '', 0, undefined, visibleExpandedPaths);
-  }, [treeData, visibleExpandedPaths]);
+  }, [treeData, visibleExpandedPaths, i18n.language]);
 
   const chartOptions = useMemo(() => {
     return buildEChartsTreeOption(enrichedTree);
@@ -151,7 +154,7 @@ export const MetamodelTreeChart: React.FC<MetamodelTreeChartProps> = ({
     setIsAllExpanded((prev) => !prev);
     setExpandedPaths(null);
     if (typeof window !== 'undefined' && typeof window.performance?.mark === 'function') {
-      window.performance.mark('metamodelo-render-start');
+      window.performance.mark(RENDER_START);
     }
   };
 
@@ -190,7 +193,7 @@ export const MetamodelTreeChart: React.FC<MetamodelTreeChartProps> = ({
               ●
             </Typography>
             <Typography variant="caption" color="text.secondary" fontWeight={500}>
-              Característica
+              {t('metamodel.tree.type.characteristic')}
             </Typography>
           </Box>
 
@@ -199,7 +202,7 @@ export const MetamodelTreeChart: React.FC<MetamodelTreeChartProps> = ({
               ■
             </Typography>
             <Typography variant="caption" color="text.secondary" fontWeight={500}>
-              Subcaracterística
+              {t('metamodel.tree.type.subcharacteristic')}
             </Typography>
           </Box>
 
@@ -208,7 +211,7 @@ export const MetamodelTreeChart: React.FC<MetamodelTreeChartProps> = ({
               ◆
             </Typography>
             <Typography variant="caption" color="text.secondary" fontWeight={500}>
-              Medida
+              {t('metamodel.tree.type.measure')}
             </Typography>
           </Box>
 
@@ -217,7 +220,7 @@ export const MetamodelTreeChart: React.FC<MetamodelTreeChartProps> = ({
               ▲
             </Typography>
             <Typography variant="caption" color="text.secondary" fontWeight={500}>
-              Métrica
+              {t('metamodel.tree.type.metric')}
             </Typography>
           </Box>
         </Box>
@@ -225,7 +228,7 @@ export const MetamodelTreeChart: React.FC<MetamodelTreeChartProps> = ({
         {/* Instrução de clique e botão Expandir / Recolher */}
         <Box display="flex" alignItems="center" gap={2}>
           <Typography variant="caption" color="text.secondary" sx={{ fontSize: '11px' }}>
-            Peso (%) em relação ao nível acima · clique em &apos;+&apos; para abrir um ramo
+            {t('metamodel.tree.instruction')}
           </Typography>
 
           <Button
@@ -247,7 +250,7 @@ export const MetamodelTreeChart: React.FC<MetamodelTreeChartProps> = ({
               },
             }}
           >
-            {isAllExpanded ? 'Recolher tudo' : 'Expandir tudo'}
+            {isAllExpanded ? t('metamodel.tree.collapse-all') : t('metamodel.tree.expand-all')}
           </Button>
         </Box>
       </Box>

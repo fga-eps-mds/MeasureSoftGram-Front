@@ -1,4 +1,3 @@
-/* eslint-disable class-methods-use-this */
 import {
   PreConfigEntitiesRelationship,
   MeasuresHistory,
@@ -14,26 +13,40 @@ import {
   CorrelationLevel
 } from '@customTypes/product';
 import { PreConfigData, PreConfigRoot, ReleaseInfoForm } from '@customTypes/preConfig';
+import { AHPGroupComparison } from '@customTypes/ahp';
+import { ProductQualityBand, ProductQualityBands } from '@customTypes/qualityBands';
 
 import { AxiosError, AxiosRequestConfig } from 'axios';
 import type { GetRequest } from '@hooks/useRequest';
 import api from './api';
+import { DuplicateMessages, saveError } from './saveError';
+import i18n from '../i18n/i18n';
+
+const PRODUCT_DUPLICATES: DuplicateMessages = {
+  name: {
+    server: 'Product with this name already exists.',
+    get message() {
+      return i18n.t('product:errors.duplicate-name');
+    }
+  }
+};
 
 export interface ProductFormData {
   name: string;
   organizationId?: number;
   description?: string;
   key?: string;
-  gaugeRedLimit?: number;
-  gaugeYellowLimit?: number;
 }
+
+/** O detalhe do produto no Service: a organização e os repositórios vêm como URLs da API. */
+export type ProductDetail = Product & { organization: string; repositories: string[] };
 
 class ProductQuery {
   async getAllProducts(organizationId: string) {
     return api.get(`/v1/organizations/${organizationId}/products/`);
   }
 
-  async getProductById(organizationId: string, productId: string): Promise<Result<ProductFormData>> {
+  async getProductById(organizationId: string, productId: string): Promise<Result<ProductDetail>> {
     try {
       const response = await api.get(`/v1/organizations/${organizationId}/products/${productId}/`);
       return { type: 'success', value: response?.data };
@@ -48,16 +61,7 @@ class ProductQuery {
       const response = await api.put(`/v1/organizations/${data.organizationId}/products/${productId}/`, data);
       return { type: 'success', value: response?.data };
     } catch (err) {
-      const error = err as AxiosError;
-
-      const responseData = error.response?.data as { name?: string[]; key?: string[] };
-      if (error.response && error.response.status === 400) {
-        if (responseData.name && responseData.name[0] === 'Product with this name already exists.') {
-          return { type: 'error', error: new Error('Já existe um produto com este nome.') };
-        }
-      }
-
-      return { type: 'error', error: new Error('Erro ao atualizar o produto.') };
+      return { type: 'error', error: saveError(err, PRODUCT_DUPLICATES, i18n.t('product:errors.update')) };
     }
   }
 
@@ -70,7 +74,8 @@ class ProductQuery {
     return api.get<MeasuresHistory>(url);
   }
 
-  async postPreConfig(organizationId: string, productId: string, data: { name: string; data: PreConfigData }) {
+  /** `comparisons`: grupos definidos por comparação (US13.01), gravados com a configuração. */
+  async postPreConfig(organizationId: string, productId: string, data: { name: string; data: PreConfigData; comparisons?: AHPGroupComparison[] }) {
     return api.post(`/v1/organizations/${organizationId}/products/${productId}/create/release-config/`, data);
   }
 
@@ -119,6 +124,10 @@ class ProductQuery {
     return api.post(url, data);
   }
 
+  async deleteRelease(organizationId: string, productId: string, releaseId: number) {
+    return api.delete(`/v1/organizations/${organizationId}/products/${productId}/release/${releaseId}/`);
+  }
+
   async createProductRelease(organizationId: string, productId: string, data: any) {
     const url = `/v1/organizations/${organizationId}/products/${productId}/release/`;
     return api.post(url, data);
@@ -157,6 +166,36 @@ class ProductQuery {
     };
   }
 
+  /** Faixas de qualidade do produto (US30.01). */
+  getQualityBandsConfig(organizationId: string, productId: string): GetRequest {
+    if (!organizationId || !productId) return null;
+    return {
+      url: `/v1/organizations/${organizationId}/products/${productId}/quality-bands/`,
+      method: 'get'
+    };
+  }
+
+  /** Grava a régua do produto; só o administrador da organização pode. */
+  async updateQualityBands(
+    organizationId: string,
+    productId: string,
+    bands: ProductQualityBand[]
+  ): Promise<ProductQualityBands> {
+    const response = await api.put<ProductQualityBands>(
+      `/v1/organizations/${organizationId}/products/${productId}/quality-bands/`,
+      { bands }
+    );
+    return response.data;
+  }
+
+  /** Volta a régua do produto aos valores padrão. */
+  async restoreQualityBands(organizationId: string, productId: string): Promise<ProductQualityBands> {
+    const response = await api.delete<ProductQualityBands>(
+      `/v1/organizations/${organizationId}/products/${productId}/quality-bands/`
+    );
+    return response.data;
+  }
+
   getProductRepositoriesLatestTsqmiConfig(organizationId: string, productId: string): GetRequest {
     if (!organizationId || !productId) return null;
     return {
@@ -176,7 +215,7 @@ class ProductQuery {
   }
 
   async getReleaseAnalysisDataByReleaseId(organizationId: string, productId: string, releaseId: string) {
-    const url = `/v1/organizations/${organizationId}/products/${productId}/release/${releaseId}/analysis_data`;
+    const url = `/v1/organizations/${organizationId}/products/${productId}/release/${releaseId}/analysis_data/`;
     return api.get<any>(url);
   }
 
@@ -310,7 +349,7 @@ class ProductQuery {
     };
   }
 
-  getReleaseList(organizationId: string, productId: string, releaseId?: number): GetRequest {
+  getReleaseList(organizationId: string, productId: string, _releaseId?: number): GetRequest {
     if (!organizationId || !productId) return null;
     const url = `/v1/organizations/${organizationId}/products/${productId}/release/`;
     return {
@@ -320,21 +359,12 @@ class ProductQuery {
     };
   }
 
-  async createProduct(data: ProductFormData): Promise<Result<ProductFormData>> {
+  async createProduct(data: ProductFormData): Promise<Result<Product>> {
     try {
       const response = await api.post(`/v1/organizations/${data.organizationId}/products/`, data);
       return { type: 'success', value: response?.data };
     } catch (err) {
-      const error = err as AxiosError;
-
-      const responseData = error.response?.data as { name?: string[]; key?: string[] };
-      if (error.response && error.response.status === 400) {
-        if (responseData.name && responseData.name[0] === 'Product with this name already exists.') {
-          return { type: 'error', error: new Error('Já existe um produto com este nome.') };
-        }
-      }
-
-      return { type: 'error', error: new Error('Erro ao criar o produto.') };
+      return { type: 'error', error: saveError(err, PRODUCT_DUPLICATES, i18n.t('product:errors.create')) };
     }
   }
 
@@ -351,6 +381,11 @@ class ProductQuery {
   async getIsReleaseValid(organizationId: string, productId: string, form: ReleaseInfoForm) {
     const url = `/v1/organizations/${organizationId}/products/${productId}/release/is-valid/?nome=${form.release_name}&dt-inicial=${form.start_at}&dt-final=${form.end_at}`;
     return api.get<any>(url);
+  }
+
+  async getNextReleaseStartDate(organizationId: string, productId: string) {
+    const url = `/v1/organizations/${organizationId}/products/${productId}/release/next-start-date/`;
+    return api.get<{ next_start_at: string | null; has_previous_release: boolean }>(url);
   }
 }
 

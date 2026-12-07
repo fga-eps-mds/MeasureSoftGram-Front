@@ -12,6 +12,18 @@
     "name": "Name",
     "details": "See Details",
     "startDate": "Release Start Date",
-    "endDate": "Release End Date"
+    "endDate": "Release End Date",
+    "active": "Active"
+  },
+  "delete": {
+    "action": "Delete release",
+    "label": "Delete release {{name}}",
+    "blocked": "Only the latest release of the product can be deleted",
+    "confirmation": "Delete release {{name}}? Collected measurements will not be deleted and will wait for the next release to cover their dates.",
+    "cancel": "Cancel",
+    "pending": "Deleting…",
+    "success": "Release deleted successfully.",
+    "error": "Unable to delete the release. Refresh the list and try again.",
+    "refreshError": "Release deleted, but the list could not be refreshed. Reload the page."
   }
 }

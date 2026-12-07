@@ -12,10 +12,11 @@ import {
   FiPieChart,
   FiTrendingUp,
   FiShare2,
+  FiSettings,
 } from 'react-icons/fi';
 import { useAuth } from '@contexts/Auth';
 import { useProductContext } from '@contexts/ProductProvider';
-import { useRouter } from 'next/router';
+import { useRouter } from '@hooks/useRouter';
 import { useOrganizationContext } from '@contexts/OrganizationProvider';
 import { useSideMenuContext } from '@contexts/SidebarProvider/SideMenuProvider';
 import { useProviderTranslation as useTranslation } from '@hooks/useProviderTranslation';
@@ -77,66 +78,77 @@ function SideMenu() {
   const dashboardSubItems: SideMenuItemType[] = [
     {
       startIcon: <FiPieChart fontSize={24} />,
-      text: '1. Visão Geral de Qualidade',
-      tooltip: 'Visão Geral de Qualidade',
+      text: t('dashboards:overview.title'),
+      tooltip: t('dashboards:overview.page-title'),
       path: `/products/${currentOrganization?.id}-${currentProduct?.id}-${currentProduct?.name}/dashboards/overview`,
       disable: !currentProduct,
       selected: router.pathname === '/products/[product]/dashboards/overview',
     },
     {
       startIcon: <FiTrendingUp fontSize={24} />,
-      text: '2. Evolução Temporal',
-      tooltip: 'Evolução Temporal',
+      text: t('dashboards:temporal.title'),
+      tooltip: t('dashboards:temporal.card-title'),
       path: `/products/${currentOrganization?.id}-${currentProduct?.id}-${currentProduct?.name}/dashboards/temporal`,
       disable: !currentProduct,
       selected: router.pathname === '/products/[product]/dashboards/temporal',
     },
     {
       startIcon: <FiShare2 fontSize={24} />,
-      text: '3. Estrutura das Medidas e Indicadores (Metamodelo)',
-      tooltip: '3. Estrutura das Medidas e Indicadores (Metamodelo)',
+      text: t('dashboards:metamodel.title'),
+      tooltip: t('dashboards:metamodel.title'),
       path: `/products/${currentOrganization?.id}-${currentProduct?.id}-${currentProduct?.name}/dashboards/metamodelo`,
       disable: !currentProduct,
       selected: router.pathname === '/products/[product]/dashboards/metamodelo',
     },
     {
       startIcon: <FiAlignLeft fontSize={24} />,
-      text: '4. Análise por Entidade',
-      tooltip: 'Análise por Entidade',
+      text: t('dashboards:entity.title'),
+      tooltip: t('dashboards:entity.card-title'),
       path: `/products/${currentOrganization?.id}-${currentProduct?.id}-${currentProduct?.name}/dashboards/entidade`,
       disable: !currentProduct,
       selected: router.pathname === '/products/[product]/dashboards/entidade',
     },
     {
       startIcon: <FiBarChart fontSize={24} />,
-      text: '5. Distribuição Estatística',
-      tooltip: 'Distribuição Estatística',
+      text: t('dashboards:distribution.title'),
+      tooltip: t('dashboards:distribution.card-title'),
       path: `/products/${currentOrganization?.id}-${currentProduct?.id}-${currentProduct?.name}/dashboards/distribuicao`,
       disable: !currentProduct,
       selected: router.pathname === '/products/[product]/dashboards/distribuicao',
     },
     {
       startIcon: <FiLink fontSize={24} />,
-      text: '6. Relações e Correlações',
-      tooltip: 'Relações e Correlações',
+      text: t('dashboards:correlation.title'),
+      tooltip: t('dashboards:correlation.card-title'),
       path: `/products/${currentOrganization?.id}-${currentProduct?.id}-${currentProduct?.name}/dashboards/relacoes`,
       disable: !currentProduct,
       selected: router.pathname === '/products/[product]/dashboards/relacoes',
     },
   ];
 
+  // fica depois dos dashboards: é onde o produto é configurado, não uma tela de consulta (US30.01)
+  const settingsItem: SideMenuItemType = {
+    startIcon: <FiSettings fontSize={28} />,
+    text: t('sidebar-options.settings.text'),
+    tooltip: t('sidebar-options.settings.tooltip'),
+    path: `/products/${currentOrganization?.id}-${currentProduct?.id}-${currentProduct?.name}/settings`,
+    disable: !currentProduct,
+    selected: router.pathname === '/products/[product]/settings',
+  };
+
   const isAnyDashboardSelected = router.pathname?.includes('/dashboards/') ?? false;
 
   // O menu navega com router.push, que não adianta o JS da página como o <Link> faz: sem o prefetch, cada aba
   // só começava a baixar o próprio código depois do clique. No `next dev` o prefetch não faz nada.
-  const prefetchPaths = currentProduct ? [...MenuItems, ...dashboardSubItems].map((item) => item.path).join('\n') : '';
+  const prefetchPaths = currentProduct
+    ? [...MenuItems, ...dashboardSubItems, settingsItem].map((item) => item.path).join('\n')
+    : '';
   useEffect(() => {
     if (!prefetchPaths) return undefined;
     const prefetchAll = () =>
       prefetchPaths.split('\n').forEach((path) => {
-        router.prefetch?.(path)?.catch(() => {
-          // sem prefetch, a página baixa no clique, como antes
-        });
+        // sem prefetch, a página baixa no clique, como antes
+        router.prefetch?.(path);
       });
     // só quando o navegador fica ocioso, como o <Link>: o código das outras abas não disputa a rede com a página aberta
     if (typeof window.requestIdleCallback === 'function') {
@@ -145,7 +157,6 @@ function SideMenu() {
     }
     const timer = window.setTimeout(prefetchAll, 1000);
     return () => window.clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [prefetchPaths]);
 
   return (
@@ -160,7 +171,7 @@ function SideMenu() {
                 {...item}
                 onClick={() => {
                   closeOverlay();
-                  void router.push(item.path);
+                  router.push(item.path);
                 }}
               />
             ))}
@@ -170,7 +181,6 @@ function SideMenu() {
               endIcon={isDashboardMenuOpen ? <FiChevronUp fontSize={20} /> : <FiChevronDown fontSize={20} />}
               text="Dashboards"
               tooltip="Dashboards"
-              path=""
               disable={!currentProduct}
               selected={isAnyDashboardSelected}
               onClick={() => setIsDashboardMenuOpen((prev) => !prev)}
@@ -203,11 +213,20 @@ function SideMenu() {
                     {...item}
                     onClick={() => {
                       closeOverlay();
-                      void router.push(item.path);
+                      router.push(item.path);
                     }}
                   />
                 </Box>
               ))}
+
+            <SideMenuItem
+              key={settingsItem.text}
+              {...settingsItem}
+              onClick={() => {
+                closeOverlay();
+                router.push(settingsItem.path);
+              }}
+            />
           </>
         )
       }
