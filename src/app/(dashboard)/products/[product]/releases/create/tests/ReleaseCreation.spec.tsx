@@ -1825,6 +1825,51 @@ describe('ReleaseInfo Component', () => {
       });
     });
 
+    it('conclui criação com sucesso e navega para a lista mesmo se a revalidação do cache falhar (BUG36.04)', async () => {
+      const releaseListRequest = {
+        url: '/v1/organizations/org/products/123/release/',
+        method: 'get',
+      };
+      (productQuery.getReleaseList as jest.Mock).mockReturnValue(releaseListRequest);
+      (productQuery.getNextReleaseStartDate as jest.Mock).mockResolvedValueOnce({
+        data: { next_start_at: null, has_previous_release: false },
+      });
+      (productQuery.createProductRelease as jest.Mock).mockClear();
+      (mutate as jest.Mock).mockRejectedValueOnce(new Error('Falha ao revalidar lista'));
+      mockPush.mockClear();
+
+      const toastSuccess = jest.spyOn(toast, 'success');
+      const toastError = jest.spyOn(toast, 'error');
+      const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+      toastSuccess.mockClear();
+      toastError.mockClear();
+      consoleError.mockClear();
+
+      try {
+        await act(async () => {
+          render(<ReleaseCreation />);
+        });
+
+        fireEvent.change(screen.getByTestId('apelido-release'), { target: { value: 'Release Sem Revalidacao' } });
+        fireEvent.click(screen.getByLabelText('startingPointDefault'));
+        await clickButtonAndWaitFor('next', 'balanceGoal');
+        fireEvent.click(await screen.findByText('end', { selector: 'button' }));
+
+        await waitFor(() => expect(productQuery.createProductRelease).toHaveBeenCalledTimes(1));
+        await waitFor(() => {
+          expect(mockPush).toHaveBeenCalledWith('/products/org-123-prod-456/releases/');
+        });
+
+        expect(toastSuccess).toHaveBeenCalledWith('releaseCreated', { autoClose: 6000 });
+        expect(toastError).not.toHaveBeenCalled();
+        expect(consoleError).toHaveBeenCalled();
+      } finally {
+        toastSuccess.mockRestore();
+        toastError.mockRestore();
+        consoleError.mockRestore();
+      }
+    });
+
     it('não chama updateReleaseEndDate ao confirmar modal de conflito e envia close_active_release na criação (BUG36.01)', async () => {
       const mockError = new Error('Erro ao verificar release') as any;
       mockError.response = {

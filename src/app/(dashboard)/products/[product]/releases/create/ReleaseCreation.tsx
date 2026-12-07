@@ -539,7 +539,11 @@ function ReleaseCreation() {
       }
 
       await productQuery.createProductRelease(organizationId, productId, releasePayload);
-      await refreshReleaseList(organizationId, productId);
+      try {
+        await refreshReleaseList(organizationId, productId);
+      } catch (refreshError) {
+        console.error('Erro ao atualizar a lista de releases após criação:', refreshError);
+      }
 
       toast.success(t('releaseCreated'), { autoClose: 6000 });
       leaveGuard.allowLeave();
